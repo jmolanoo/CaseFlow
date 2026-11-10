@@ -1,4 +1,5 @@
 import React from 'react';
+import { CaseFlowLogo, CaseFlowIcon } from './CaseFlowLogo';
 import { 
   ArrowRight, ShieldCheck, Clock,
   Layers, Sparkles, ChevronRight,
@@ -22,7 +23,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           {/* Top Status Pill with Cursive Accent */}
           <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full text-xs border border-hairline bg-surface mb-8 shadow-sm hover:scale-105 transition-all duration-200 cursor-pointer">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
+            <CaseFlowIcon size={20} />
             <span className="text-secondary font-medium">Plataforma Inteligente de Servicio al Cliente</span>
             <span className="text-rose-500 font-cursive text-lg font-normal tracking-wide pl-1">
               simplicidad y agilidad
@@ -590,18 +591,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       <footer className="border-t border-hairline py-16 bg-canvas">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 amoled:bg-rose-500 amoled:text-white flex items-center justify-center font-bold shadow-md">
-                <Layers className="w-5 h-5 text-rose-500 dark:text-rose-500 amoled:text-white" />
-              </div>
-              <div>
-                <span className="text-lg font-bold text-primary">
-                  Case<span className="text-rose-500">Flow</span>
-                </span>
-                <p className="text-xs text-secondary mt-0.5">
-                  Plataforma moderna de gestión de incidencias y mesas de ayuda inteligentes.
-                </p>
-              </div>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <CaseFlowLogo size="md" />
+              <p className="text-xs text-secondary sm:border-l sm:border-hairline sm:pl-4 max-w-sm">
+                Plataforma moderna de gestión de incidencias y mesas de ayuda multi-tenant inteligentes.
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-secondary font-medium">

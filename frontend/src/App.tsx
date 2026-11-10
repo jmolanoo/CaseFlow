@@ -5,6 +5,7 @@ import { LandingPage } from './components/LandingPage';
 import { Dashboard } from './components/Dashboard';
 import { WorkspaceView } from './components/WorkspaceView';
 import { AuthModal } from './components/AuthModal';
+import { CaseFlowIcon } from './components/CaseFlowLogo';
 import { api, ThemeMode, User, AIStatus, HelpDeskListItem } from './api';
 
 export const App: React.FC = () => {
@@ -77,8 +78,8 @@ export const App: React.FC = () => {
   if (initializing) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas text-secondary text-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+        <div className="flex flex-col items-center gap-3">
+          <CaseFlowIcon size={52} animated className="animate-pulse" />
           <span className="font-semibold tracking-wide text-primary">Iniciando CaseFlow...</span>
         </div>
       </div>

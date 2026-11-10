@@ -1,6 +1,7 @@
 import React from 'react';
-import { Layers, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { ThemeSelector } from './ThemeSelector';
+import { CaseFlowLogo } from './CaseFlowLogo';
 import { User, ThemeMode, AIStatus } from '../api';
 
 interface NavbarProps {
@@ -25,22 +26,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-30 backdrop-blur-md bg-canvas/90 border-b border-hairline transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
-        <div 
+        <CaseFlowLogo
+          size="sm"
+          showTagline
+          taglineStyle="cursive"
           onClick={onLogoClick}
-          className="flex items-center gap-2.5 cursor-pointer select-none group"
-        >
-          <div className="w-9 h-9 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 amoled:bg-rose-500 amoled:text-white flex items-center justify-center font-bold shadow-sm group-hover:scale-105 transition-all duration-200">
-            <Layers className="w-5 h-5 text-rose-500 dark:text-rose-500 amoled:text-white" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-lg font-bold tracking-tight text-primary font-sans group-hover:opacity-90 transition-opacity">
-              Case<span className="text-rose-500">Flow</span>
-            </span>
-            <span className="text-rose-500 font-cursive text-sm hidden sm:inline">
-              gestión inteligente
-            </span>
-          </div>
-        </div>
+        />
 
         {/* Right Controls */}
         <div className="flex items-center gap-3 sm:gap-4">

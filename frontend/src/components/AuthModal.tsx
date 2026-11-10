@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Lock, Mail, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { CaseFlowLogo } from './CaseFlowLogo';
 import { api, User as UserType } from '../api';
 
 interface AuthModalProps {
@@ -62,6 +63,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialTab, onClose, onSuc
         >
           <X className="w-4 h-4" />
         </button>
+
+        {/* Brand Header */}
+        <div className="flex flex-col items-center justify-center mb-5 pt-1 text-center">
+          <CaseFlowLogo size="sm" showTagline taglineText="Acceso a la Plataforma" taglineStyle="caps" />
+        </div>
 
         {/* Tab switch pills */}
         <div className="flex p-1 bg-canvas rounded-full border border-hairline mb-6">
