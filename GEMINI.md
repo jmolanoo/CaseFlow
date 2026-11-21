@@ -31,13 +31,12 @@
    - El sistema proporciona contexto empresarial ("Help Desk Context") que evoluciona dinámicamente con los tickets y resoluciones.
    - El administrador tiene control total (RBAC) para activar/desactivar funciones de IA y editar el contexto.
 
-## Separación Estricta de Entornos (VPS vs GitHub Codespaces)
-- **Servidor VPS (antigravity-bot):**
-  - **Uso Exclusivo:** Gestión de memoria, documentación, skills, MCP, orquestación y el daemon del bot (`bot.py`).
-  - **Prohibido:** Desarrollar en el VPS, levantar Docker del proyecto o instalar paquetes/dependencias (`node_modules`, `venv` del proyecto).
-- **GitHub Codespaces (Entorno de Desarrollo 100%):**
-  - **Uso:** Todo el código crudo, frontend, backend, Docker Compose, librerías, migraciones y pruebas viven y se ejecutan exclusivamente en el Codespace de GitHub.
-  - **Control:** Toda interacción de desarrollo se realiza mediante GitHub CLI (`gh codespace ssh`).
+## Entorno de Desarrollo Activo (VPS — Migración desde GitHub Codespaces)
+- **Servidor VPS (`nihon-server`, Ubuntu 24.04 x86_64):**
+  - **Uso Actual (Autorizado por agotamiento de cuota de GitHub Codespaces):** Desarrollo integral del proyecto CaseFlow AI (backend FastAPI con entorno virtual `backend/venv`, frontend React/Vite con `frontend/node_modules`, pruebas automatizadas `pytest`, compilación `tsc && vite build`, ejecución containerizada con Docker Compose y sincronización directa con GitHub vía `git` / `gh`), además de gestión de memoria, documentación PMO, skills y Google Drive.
+  - **Repositorio Local Oficial:** `/home/molano/CaseFlow` (enlace a `/home/ubuntu/CaseFlow (Dev)`), sincronizado con `https://github.com/jmolanoo/CaseFlow.git` (rama `main`).
+- **GitHub Codespaces (Histórico / Descontinuado por Cuota):**
+  - Utilizado inicialmente durante los Sprints 1–4. Actualmente en estado `Shutdown` por agotamiento de cuota mensual; se conserva únicamente el `.devcontainer` como referencia de portabilidad.
 
 ## Reglas de Documentación y Entregables (Google Drive & Google Docs)
 - **Carpeta Oficial de Drive:** Carpeta `CaseFlow` (`1fOxxIMx1X4v0kP6cjUhT_2Kx5HgNSQ5o`).
