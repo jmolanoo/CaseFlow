@@ -1,0 +1,110 @@
+flowchart LR
+    ADM((Administrador))
+    AGT((Agente de Soporte))
+    SOL((Solicitante))
+    AI((Proveedor IA BYOK))
+
+    subgraph CF ["Sistema CaseFlow AI (Multi-Tenant SPOC)"]
+        CU01["CU-01 Autenticación y Registro JWT"]
+        CU02["CU-02 Crear Mesa (Onboarding Wizard)"]
+        CU03["CU-03 Configurar Bóveda BYOK por Mesa"]
+        CU04["CU-04 Radicar Ticket (Manual / Asistido)"]
+        CU05["CU-05 Consultar Ticket y Triaje Prioridad"]
+        CU06["CU-06 Atender, Resolver y Notas Internas"]
+        CU07["CU-07 Gestionar Memoria Help Desk Context"]
+        CU08["CU-08 Ejecutar Ingesta Retrospectiva"]
+        CU09["CU-09 Copiloto y Aprendizaje Dinámico"]
+        CU10["CU-10 Gobernanza de IA (Matriz RBAC)"]
+        CU11["CU-11 Administrar Miembros y Roles"]
+        CU12["CU-12 Generar Enlaces de Invitación"]
+        CU13["CU-13 Unirse a Mesa por Código/Enlace"]
+        CU14["CU-14 Dashboard Operativo y Métricas SLA"]
+        CU15["CU-15 Conmutar Tema Trimodal Duo-Tone"]
+        CU16["CU-16 Aplicar Aislamiento RBAC y Privacidad"]
+    end
+
+    SOL --> CU01
+    SOL --> CU04
+    SOL --> CU05
+    SOL --> CU13
+    SOL --> CU14
+    SOL --> CU15
+
+    AGT --> CU01
+    AGT --> CU04
+    AGT --> CU05
+    AGT --> CU06
+    AGT --> CU09
+    AGT --> CU13
+    AGT --> CU14
+    AGT --> CU15
+
+    ADM --> CU01
+    ADM --> CU02
+    ADM --> CU03
+    ADM --> CU07
+    ADM --> CU08
+    ADM --> CU10
+    ADM --> CU11
+    ADM --> CU12
+    ADM --> CU14
+    ADM --> CU16
+
+    CU03 --> AI
+Leyenda de relaciones: Las líneas continuas representan asociaciones directas entre actores y casos de uso. El Administrador hereda las capacidades operativas del Agente y del Solicitante dentro de su mesa de ayuda. El Proveedor de IA BYOK participa como actor externo saliente en CU-03 (validación HTTPS y medición de latencia).
+Descripción de Actores
+A continuación se detallan las fichas oficiales de los cuatro (4) actores que interactúan con CaseFlow AI:
+ACT-01 — Administrador de Mesa de Ayuda (admin)
+ACT-02 — Personal de Soporte / Agente (agent)
+ACT-03 — Usuario / Solicitante (requester)
+ACT-04 — Proveedor Externo de IA (BYOK)
+Especificación de Casos de Uso
+A continuación se presentan las especificaciones completas de los dieciséis (16) Casos de Uso oficiales del sistema, diligenciadas íntegramente sobre la estructura tabular institucional PMO:
+CU-01: Autenticación y Registro de Usuarios (JWT)
+Curso Normal — CU-01
+Cursos Alternos — CU-01
+CU-02: Creación de Mesa de Ayuda mediante Onboarding Wizard
+Curso Normal — CU-02
+Cursos Alternos — CU-02
+CU-03: Configuración de Bóveda BYOK Aislada por Mesa de Ayuda
+Curso Normal — CU-03
+Cursos Alternos — CU-03
+CU-04: Radicación de Ticket (Modo Manual y Asistido)
+Curso Normal — CU-04
+Cursos Alternos — CU-04
+CU-05: Consulta de Ticket y Triaje Rápido de Prioridad
+Curso Normal — CU-05
+Cursos Alternos — CU-05
+CU-06: Atención Formal, Respuestas, Notas Internas y Resolución
+Curso Normal — CU-06
+Cursos Alternos — CU-06
+CU-07: Gestión y Edición en Vivo de la Memoria (Help Desk Context)
+Curso Normal — CU-07
+Cursos Alternos — CU-07
+CU-08: Ingesta Retrospectiva de Tickets Históricos
+Curso Normal — CU-08
+Cursos Alternos — CU-08
+CU-09: Asistencia por Copiloto Contextual y Aprendizaje Dinámico
+Curso Normal — CU-09
+Cursos Alternos — CU-09
+CU-10: Gobierno de IA y Matriz de Permisos por Rol (RBAC)
+Curso Normal — CU-10
+Cursos Alternos — CU-10
+CU-11: Administración Integral de Miembros y Roles
+Curso Normal — CU-11
+Cursos Alternos — CU-11
+CU-12: Generación y Control de Enlaces de Invitación Personalizados
+Curso Normal — CU-12
+Cursos Alternos — CU-12
+CU-13: Incorporación a Mesa de Ayuda mediante Enlace o Código
+Curso Normal — CU-13
+Cursos Alternos — CU-13
+CU-14: Consulta de Dashboard Operativo y Métricas de SLA
+Curso Normal — CU-14
+Cursos Alternos — CU-14
+CU-15: Conmutación de Experiencia Visual Trimodal Duo-Tone
+Curso Normal — CU-15
+Cursos Alternos — CU-15
+CU-16: Aplicación de Controles de Aislamiento RBAC y Privacidad
+Curso Normal — CU-16
+Cursos Alternos — CU-16

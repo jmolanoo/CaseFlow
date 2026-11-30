@@ -1,0 +1,27 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+erDiagram
+    direction LR
+
+    lineas_ensamblaje ||--o{ vehiculos : "ensambla"
+    vehiculos ||--o{ componentes : "incorpora"
+    vehiculos ||--o{ registros_ensamblaje : "registra_paso"
+
+    vehiculos {
+        int id_vehiculo PK
+        varchar vin UK
+        varchar estado
+        numeric costo_acumulado
+        timestamp fecha_inicio
+        timestamp fecha_fin
+    }
+
+    componentes {
+        int id_componente PK
+        int id_vehiculo FK
+        varchar nombre_componente
+        numeric costo_unitario
+    }

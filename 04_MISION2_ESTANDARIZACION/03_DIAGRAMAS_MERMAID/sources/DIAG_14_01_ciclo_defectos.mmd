@@ -1,0 +1,20 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+stateDiagram-v2
+    direction TB
+
+    state "Identificado" as Identificado
+    state "Investigado" as Investigado
+    state "Corregido" as Corregido
+    state "Cerrado y Verificado" as CerradoVerificado
+
+    [*] --> Identificado : Registro y reproducción (DEF-XX)
+    Identificado --> Investigado : Análisis de causa raíz y plan técnico
+    Investigado --> Corregido : Fix aplicado y commit en Git
+    Corregido --> Investigado : Fallo en regresión (Pytest / Quality Gate)
+    Corregido --> CerradoVerificado : Validación aprobada (Pytest + build + Quality Gate)
+    CerradoVerificado --> Identificado : Reapertura por recurrencia
+    CerradoVerificado --> [*] : Evidencia en Doc. 14 y 17

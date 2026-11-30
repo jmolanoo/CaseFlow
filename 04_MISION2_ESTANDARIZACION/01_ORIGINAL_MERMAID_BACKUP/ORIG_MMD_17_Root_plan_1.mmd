@@ -1,0 +1,49 @@
+graph TD
+    subgraph UI ["Frontend SPA (React 18 + TS + Tailwind + Framer Motion)"]
+        Landing["Landing Page Pública (100% Producción, 3 Modos)"]
+        Dashboard["Dashboard Central: 'Mis Help Desks'"]
+        BYOKVault["Bóveda de Conexión IA (BYOK Vault)"]
+        ManualWizard["Wizard Manual de Configuración"]
+        HDWorkspace["Workspace del Help Desk"]
+        ContextModal["Modal Ingesta Retrospectiva IA"]
+        AdminGov["Panel de Gobierno de IA (Local & RBAC)"]
+    end
+
+    subgraph API ["Backend API (FastAPI REST + SDD)"]
+        AuthSvc["Auth & Sessions (JWT)"]
+        DeskSvc["Servicio Multi-Desk"]
+        TicketEngine["Motor de Tickets & SLAs"]
+        IngestionEngine["Motor de Ingesta & Contexto"]
+        AIDriver["AI Gateway Abstraction (Gemini / Claude / OpenAI)"]
+    end
+
+    subgraph External ["Proveedores de IA Externos (BYOK del Usuario)"]
+        Gemini["Google Gemini (Free Tier / Payg)"]
+        OpenAI["OpenAI API"]
+        Claude["Anthropic Claude API"]
+    end
+
+    subgraph Data ["Persistencia & Seguridad"]
+        DB[(Base de Datos Relacional SQL)]
+        KeyStore["Bóveda Cifrada AES-256"]
+        ContextDoc["Repositorio de 'Help Desk Context'"]
+    end
+
+    Landing --> Dashboard
+    Dashboard --> BYOKVault
+    Dashboard --> ManualWizard
+    Dashboard --> HDWorkspace
+    BYOKVault -.-> KeyStore
+    BYOKVault --> AIDriver
+    ManualWizard --> DeskSvc
+    HDWorkspace --> TicketEngine
+    TicketEngine --> DB
+    BYOKVault -.-> ContextModal
+    ContextModal --> IngestionEngine
+    IngestionEngine --> DB
+    IngestionEngine --> ContextDoc
+    AdminGov --> DeskSvc
+    AdminGov --> AIDriver
+    AIDriver --> Gemini
+    AIDriver --> OpenAI
+    AIDriver --> Claude

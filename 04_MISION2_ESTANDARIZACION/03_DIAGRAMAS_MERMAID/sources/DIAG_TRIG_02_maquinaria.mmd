@@ -1,0 +1,36 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+erDiagram
+    direction LR
+
+    maquinarias ||--o{ sensores_iot : "monitoreada_por"
+    sensores_iot ||--o{ lecturas_telemetria : "transmite"
+    maquinarias ||--o{ ordenes_trabajo : "recibe"
+    ordenes_trabajo ||--o{ repuestos_orden : "consume"
+
+    maquinarias {
+        int id_maquinaria PK
+        varchar codigo_equipo UK
+        varchar tipo_equipo
+        varchar estado_operativo
+        numeric horas_totales_operacion
+        timestamp fecha_ultimo_mantenimiento
+    }
+
+    sensores_iot {
+        int id_sensor PK
+        int id_maquinaria FK
+        varchar tipo_sensor
+        numeric umbral_alerta_critica
+    }
+
+    ordenes_trabajo {
+        int id_orden PK
+        int id_maquinaria FK
+        varchar estado_orden
+        varchar prioridad
+        timestamp fecha_cierre
+    }

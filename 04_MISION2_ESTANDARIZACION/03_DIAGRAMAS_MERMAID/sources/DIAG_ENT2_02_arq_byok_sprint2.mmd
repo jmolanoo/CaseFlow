@@ -1,0 +1,50 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  layout: elk
+---
+flowchart TD
+    subgraph Cliente ["Frontend SPA — Interfaz Trimodal"]
+        UI["Vite 5 + React 18 + TypeScript + Tailwind CSS<br/>Framer Motion + Selector Trimodal (Claro / Oscuro / AMOLED)"]
+    end
+
+    subgraph Servidor ["Backend FastAPI — Python 3.12 (38 rutas HTTP)"]
+        API["API REST, JWT HS256 & RBAC<br/>5 Routers + OpenAPI"]
+        Vault["Bóveda Criptográfica BYOK<br/>CryptoService: Fernet (AES-128 + HMAC)"]
+        SLA["Motor de Tickets & SLA<br/>Prioridades y Temporizadores"]
+        Memory["Help Desk Context (Markdown)<br/>Memoria Viva y AIFeatureToggle"]
+        Gateway["AIService (httpx.AsyncClient)<br/>TLS 443 Saliente (Zero-Ingress)"]
+    end
+
+    subgraph Proveedores ["Proveedores Externos LLM (BYOK)"]
+        Gemini["Google Gemini API<br/>Gemini 2.0 / 1.5"]
+        OpenAI["OpenAI API<br/>GPT-4o / GPT-4o Mini"]
+        Claude["Anthropic Claude API<br/>Claude 3.5 Haiku / Sonnet"]
+    end
+
+    UI -->|"HTTPS JSON + JWT Bearer"| API
+    API --> Vault
+    API --> SLA
+    API --> Memory
+    API --> Gateway
+    Vault -.->|"API Key descifrada"| Gateway
+    Memory -.->|"Contexto Markdown"| Gateway
+    Gateway -->|"TLS 443 / API Key"| Gemini
+    Gateway -->|"TLS 443 / Bearer"| OpenAI
+    Gateway -->|"TLS 443 / x-api-key"| Claude
+
+    classDef dark fill:#27272A,stroke:#18181B,stroke-width:1.5px,color:#FFFFFF
+    classDef primary fill:#F4F4F5,stroke:#52525B,stroke-width:1.5px,color:#18181B
+    classDef secondary fill:#E4E4E7,stroke:#3F3F46,stroke-width:1.5px,color:#18181B
+    classDef ext fill:#FFFFFF,stroke:#52525B,stroke-width:1.5px,stroke-dasharray:5 3,color:#18181B
+
+    class API,Gateway dark
+    class UI,SLA,Memory primary
+    class Vault secondary
+    class Gemini,OpenAI,Claude ext
+
+    style Cliente fill:#FAFAFA,stroke:#A1A1AA,stroke-width:1.2px,color:#18181B
+    style Servidor fill:#FAFAFA,stroke:#71717A,stroke-width:1.2px,color:#18181B
+    style Proveedores fill:#FAFAFA,stroke:#A1A1AA,stroke-width:1.2px,color:#18181B
+    linkStyle default stroke:#3F3F46,stroke-width:1.4px

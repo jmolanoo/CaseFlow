@@ -1,0 +1,16 @@
+svg {
+  background-color: #FFFFFF;
+}
+foreignObject {
+  overflow: visible !important;
+}
+.node rect,
+.node polygon,
+.cluster rect {
+  rx: 6px;
+  ry: 6px;
+}
+.edgeLabel rect {
+  rx: 4px;
+  ry: 4px;
+}

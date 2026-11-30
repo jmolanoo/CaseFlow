@@ -1,0 +1,57 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  layout: elk
+---
+flowchart LR
+    subgraph SUITES ["Suites de Prueba (backend/tests/ · 10 archivos)"]
+        direction TB
+        S_UNIT["Unitarias Puras (3)<br/>test_crypto_and_health.py"]
+        S_INT["Integración API + BD (22)<br/>auth · desks · ai_vault · desk_ai<br/>tickets · ai_context · copilot_gov"]
+        S_SEC["Seguridad RBAC (2)<br/>test_role_permissions.py<br/>test_members_and_invitations.py"]
+    end
+
+    subgraph RUNNER ["Motor Pytest 9.2 + Fixtures (conftest.py)"]
+        direction TB
+        PYTEST["pytest --cov=app<br/>--cov-report=term-missing -v"]
+        FX_DB["Fixture db_session (scope=function)<br/>create_all() → yield → drop_all()"]
+        FX_CLI["Fixture client + auth_headers<br/>dependency_overrides[get_db] + JWT"]
+    end
+
+    subgraph SUT ["Núcleo Bajo Prueba (backend/app/)"]
+        direction TB
+        ASGI["TestClient ASGI (in-process)<br/>FastAPI app.main:app"]
+        ROUTERS["5 Routers REST + 2 Services<br/>auth · desks · tickets · vault · context"]
+        SQLITE[("SQLite :memory:<br/>StaticPool aislada por test")]
+    end
+
+    subgraph OUT ["Evidencia Verificada (VPS · 21/11/2026)"]
+        direction TB
+        RES["Resultado Pytest<br/>27 / 27 PASSED · 0 fallidas · 8.73s"]
+        COV["Reporte pytest-cov 7.1<br/>85% Cobertura (1,149 / 1,345 stmts)"]
+    end
+
+    S_UNIT --> PYTEST
+    S_INT --> PYTEST
+    S_SEC --> PYTEST
+
+    PYTEST --> FX_DB
+    PYTEST --> FX_CLI
+    FX_DB --> SQLITE
+    FX_CLI --> ASGI
+    ASGI --> ROUTERS
+    ROUTERS --> SQLITE
+
+    ASGI -.->|Aserciones HTTP| RES
+    ROUTERS -.->|Instrumentación| COV
+
+    classDef dark fill:#27272A,stroke:#18181B,color:#FFFFFF,stroke-width:1.8px
+    classDef soft fill:#E4E4E7,stroke:#3F3F46,color:#18181B,stroke-width:1.5px
+    classDef node fill:#F4F4F5,stroke:#52525B,color:#18181B,stroke-width:1.3px
+    classDef grp fill:#FAFAFA,stroke:#A1A1AA,stroke-width:1.2px
+
+    class PYTEST,RES,COV dark
+    class ASGI,SQLITE soft
+    class S_UNIT,S_INT,S_SEC,FX_DB,FX_CLI,ROUTERS node
+    class SUITES,RUNNER,SUT,OUT grp

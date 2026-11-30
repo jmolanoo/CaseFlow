@@ -1,0 +1,66 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  c4:
+    c4ShapeInRow: 3
+    c4BoundaryInRow: 1
+    width: 164
+    height: 122
+    c4ShapeMargin: 25
+    c4ShapePadding: 12
+    diagramMarginX: 16
+    diagramMarginY: 18
+    fontFamily: "'Merriweather Variable', serif"
+    boundaryFontFamily: "'Merriweather Variable', serif"
+    personFontSize: 11
+    systemFontSize: 11
+    containerFontSize: 11
+    messageFontSize: 10
+---
+C4Container
+    title Contenedores No Monolíticos — CaseFlow AI
+
+    Boundary(b_users, "Actores de la Plataforma", "") {
+        Person(req, "Solicitante", "Radica y sigue tickets.")
+        Person(agent, "Agente de Soporte", "Atiende casos y copiloto.")
+        Person(admin, "Administrador", "Gestiona mesas y BYOK.")
+    }
+
+    System_Boundary(cf, "Plataforma CaseFlow AI — VPS nihon-server (Docker Compose)") {
+        Container(spa, "SPA React 18", "TypeScript, Tailwind", "Interfaz trimodal multi-tenant RBAC.")
+        Container(nginx, "Nginx Proxy", "Nginx 1.31 (:80/:5173)", "Estáticos SPA y proxy /api/*.")
+        Container(api, "API FastAPI", "Python 3.12 (:8000)", "38 rutas, JWT, RBAC, SLA y Fernet.")
+        ContainerDb(db, "Base de Datos", "SQLite WAL / PG", "11 entidades, contexto y bóveda.")
+    }
+
+    Boundary(b_ext, "Servicios Externos LLM", "") {
+        System_Ext(llm, "Proveedores LLM (BYOK)", "Gemini, OpenAI y Claude (TLS 443 Zero-Ingress).")
+    }
+
+    Rel(req, spa, "Radica", "HTTPS")
+    Rel(agent, spa, "Atiende", "HTTPS")
+    Rel(admin, spa, "Administra", "HTTPS")
+    Rel(spa, nginx, "Consume", "HTTPS/JWT")
+    Rel(nginx, api, "Proxy", "HTTP :8000")
+    Rel(api, db, "Persiste", "SQL/ORM")
+    Rel(api, llm, "Consulta LLM", "TLS 443")
+
+    UpdateElementStyle(req, $bgColor="#F4F4F5", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(agent, $bgColor="#F4F4F5", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(admin, $bgColor="#E4E4E7", $fontColor="#18181B", $borderColor="#3F3F46")
+    UpdateElementStyle(spa, $bgColor="#F4F4F5", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(nginx, $bgColor="#E4E4E7", $fontColor="#18181B", $borderColor="#3F3F46")
+    UpdateElementStyle(api, $bgColor="#27272A", $fontColor="#FFFFFF", $borderColor="#18181B")
+    UpdateElementStyle(db, $bgColor="#E4E4E7", $fontColor="#18181B", $borderColor="#3F3F46")
+    UpdateElementStyle(llm, $bgColor="#FFFFFF", $fontColor="#18181B", $borderColor="#52525B")
+
+    UpdateRelStyle(req, spa, $textColor="#27272A", $lineColor="#52525B", $offsetX="-35", $offsetY="-8")
+    UpdateRelStyle(agent, spa, $textColor="#27272A", $lineColor="#52525B", $offsetX="-10", $offsetY="-10")
+    UpdateRelStyle(admin, spa, $textColor="#27272A", $lineColor="#52525B", $offsetX="25", $offsetY="-8")
+    UpdateRelStyle(spa, nginx, $textColor="#27272A", $lineColor="#52525B", $offsetX="-12", $offsetY="38")
+    UpdateRelStyle(nginx, api, $textColor="#27272A", $lineColor="#52525B", $offsetX="-12", $offsetY="-60")
+    UpdateRelStyle(api, db, $textColor="#27272A", $lineColor="#52525B", $offsetX="20", $offsetY="18")
+    UpdateRelStyle(api, llm, $textColor="#27272A", $lineColor="#52525B", $offsetX="25", $offsetY="-10")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

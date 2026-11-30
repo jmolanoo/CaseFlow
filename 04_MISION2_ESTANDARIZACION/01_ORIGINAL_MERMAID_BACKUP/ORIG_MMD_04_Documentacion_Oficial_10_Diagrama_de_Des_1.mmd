@@ -1,0 +1,44 @@
+flowchart TB
+    subgraph ClientDevice ["Nodo Cliente (Navegador Web Escritorio / Móvil)"]
+        Browser["Navegador Moderno (Chrome / Edge / Firefox / Safari)"]
+        SPABundle["SPA React 18 + TypeScript + Tailwind + Framer Motion"]
+        Browser --> SPABundle
+    end
+
+    subgraph VPS ["Servidor VPS Linux (nihon-server — Ubuntu 24.04.5 LTS | 12 vCPU | 15 GiB RAM)"]
+        subgraph DockerNet ["Red Interna Docker: caseflow-network (Bridge)"]
+            subgraph FEContainer ["Contenedor: caseflow-frontend (nginx:alpine)"]
+                Nginx["Nginx 1.31 Reverse Proxy (Puertos 80 y 5173)"]
+                StaticDist["Bundle Estático /usr/share/nginx/html (dist/)"]
+                Nginx --> StaticDist
+            end
+
+            subgraph BEContainer ["Contenedor: caseflow-backend (python:3.12-slim)"]
+                Uvicorn["Uvicorn ASGI (Puerto 8000)"]
+                FastAPI["FastAPI REST API (32 Endpoints + OpenAPI)"]
+                AuthSvc["JWT HS256 + Bcrypt + RBAC Guards"]
+                VaultSvc["CryptoService (Fernet) + AIService (HTTPX)"]
+                ContextSvc["Motor Help Desk Context & Copiloto"]
+                Uvicorn --> FastAPI
+                FastAPI --> AuthSvc
+                FastAPI --> VaultSvc
+                FastAPI --> ContextSvc
+            end
+
+            Volume[("Volumen Docker: caseflow-data\n/app/data/caseflow.db (SQLite WAL)")]
+        end
+    end
+
+    subgraph ExternalAI ["Proveedores Externos de IA (BYOK — Tráfico Saliente TLS)"]
+        Gemini["Google AI Studio (generativelanguage.googleapis.com)"]
+        OpenAI["OpenAI API (api.openai.com)"]
+        Claude["Anthropic API (api.anthropic.com)"]
+    end
+
+    SPABundle -- "HTTP/HTTPS (Puerto 5173 / 80)" --> Nginx
+    Nginx -- "Proxy /api/* -> backend:8000" --> Uvicorn
+    FastAPI --> Volume
+    VaultSvc -- "HTTPS TLS 443 (Outbound)" --> Gemini
+    VaultSvc -- "HTTPS TLS 443 (Outbound)" --> OpenAI
+    VaultSvc -- "HTTPS TLS 443 (Outbound)" --> Claude
+```

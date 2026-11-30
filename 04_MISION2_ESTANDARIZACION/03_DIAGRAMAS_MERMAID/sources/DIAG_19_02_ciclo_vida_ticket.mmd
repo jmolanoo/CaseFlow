@@ -1,0 +1,25 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+stateDiagram-v2
+    direction TB
+
+    state "open (Abierto)" as open
+    state "in_progress (En Progreso)" as in_progress
+    state "waiting (En Espera)" as waiting
+    state "resolved (Resuelto)" as resolved
+    resolved : Sello resolved_at + Aprendizaje Dinámico
+    resolved : Ingesta en HelpDeskContext (vN+1)
+    state "closed (Cerrado)" as closed
+
+    [*] --> open : Solicitante radica<br/>(POST /tickets)
+    open --> in_progress : Agente/Admin asume<br/>(PATCH /assign o /status)
+    in_progress --> waiting : Pide<br/>datos
+    waiting --> in_progress : Responde<br/>usuario
+    in_progress --> resolved : Diagnóstico final<br/>(PATCH /status)
+    resolved --> closed : Conformidad o<br/>cierre Staff
+    resolved --> in_progress : Reapertura<br/>(resolved_at = null)
+    closed --> in_progress : Reapertura Staff<br/>(resolved_at = null)
+    closed --> [*] : Caso archivado con SLA

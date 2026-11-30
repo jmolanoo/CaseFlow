@@ -1,0 +1,28 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+gantt
+    title Plan de Trabajo Real — CaseFlow AI (Octubre – Noviembre 2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+    tickInterval 3day
+    todayMarker off
+
+    section Concepción
+    Prototipo Base SPA v1.0 (22/10)                :done, p0, 2026-10-22, 1d
+
+    section Sprints de Desarrollo
+    Sprint 1 — Auth JWT, Wizard y BYOK (18 tests)  :done, s1, 2026-10-24, 2026-11-01
+    Sprint 2 — Tickets, SLAs e Ingesta (20 tests)  :done, s2, 2026-11-01, 2026-11-03
+    Sprint 3 — Copiloto y Gobernanza IA (23 tests) :done, s3, 2026-11-03, 1d
+    Sprint 4 — Invitaciones y BYOK Mesa (25 tests) :done, s4, 2026-11-03, 2026-11-04
+
+    section Calidad y Consolidación
+    Auditoría RBAC y Cierre DEF-19 (26 tests)      :crit, done, rbac, 2026-11-04, 1d
+    Fase 1 — UX, Triaje Manual y Marca (27 tests)  :done, f1, 2026-11-05, 2d
+
+    section Sustentación y VPS
+    Sustentación INNOVASOFT IX Versión (19/11)     :milestone, crit, m1, 2026-11-19, 0d
+    Continuidad VPS y Estandarización M2 (21/11)   :active, vps, 2026-11-21, 1d

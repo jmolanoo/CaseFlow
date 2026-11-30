@@ -1,0 +1,32 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+architecture-beta
+    group client(internet)[Cliente Web]
+    group vps(cloud)[VPS nihon-server — caseflow-network]
+    group byok(cloud)[APIs LLM BYOK — Saliente TLS 443]
+
+    service browser(internet)[SPA React 18] in client
+    junction j_edge
+
+    service nginx(server)[Nginx Proxy :80 / :5173] in vps
+    service fastapi(server)[FastAPI ASGI :8000] in vps
+    junction j_be in vps
+    service sqlite(database)[SQLite WAL /app/data] in vps
+
+    junction j_ai in byok
+    service gemini(cloud)[Google Gemini :443] in byok
+    service openai(cloud)[OpenAI API :443] in byok
+    service claude(cloud)[Anthropic Claude :443] in byok
+
+    browser:R -- L:j_edge
+    j_edge:R --> L:nginx
+    nginx:R --> L:fastapi
+    fastapi:R -- L:j_be
+    j_be:B --> T:sqlite
+    j_be:R --> L:j_ai
+    j_ai:T --> L:gemini
+    j_ai:R --> L:openai
+    j_ai:B --> L:claude

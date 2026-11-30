@@ -1,0 +1,62 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  c4:
+    c4ShapeInRow: 4
+    c4BoundaryInRow: 1
+    width: 178
+    height: 118
+    c4ShapeMargin: 18
+    c4ShapePadding: 12
+    diagramMarginX: 16
+    diagramMarginY: 18
+    fontFamily: "'Merriweather Variable', serif"
+    boundaryFontFamily: "'Merriweather Variable', serif"
+    personFontSize: 11
+    systemFontSize: 11
+    messageFontSize: 10
+---
+C4Context
+    title Contexto del Sistema — CaseFlow AI
+
+    Boundary(b_actors, "Actores de la Plataforma", "") {
+        Person(req, "Solicitante", "Radica tickets y sigue estados.")
+        Person(agent, "Agente de Soporte", "Atiende casos, SLAs y copiloto.")
+        Person(admin, "Administrador", "Gestiona mesas, RBAC y BYOK.")
+    }
+
+    Boundary(b_core, "Sistema Objetivo", "") {
+        System(caseflow, "CaseFlow AI", "Plataforma multi-tenant SPOC, SLAs, memoria Markdown y BYOK.")
+    }
+
+    Boundary(b_llm, "Proveedores Externos LLM (BYOK — TLS 443 Zero-Ingress)", "") {
+        System_Ext(gemini, "Google Gemini API", "Modelos Gemini 2.0 / 1.5.")
+        System_Ext(openai, "OpenAI API", "Modelos GPT-4o / Mini.")
+        System_Ext(claude, "Anthropic Claude", "Modelos Claude 3.5.")
+    }
+
+    Rel(req, caseflow, "Radica casos", "HTTPS / SPA")
+    Rel(agent, caseflow, "Atiende tickets", "HTTPS / SPA")
+    Rel(admin, caseflow, "Administra mesas", "HTTPS / SPA")
+
+    Rel(caseflow, gemini, "Inferencia", "TLS 443 / API Key")
+    Rel(caseflow, openai, "Inferencia", "TLS 443 / Bearer")
+    Rel(caseflow, claude, "Inferencia", "TLS 443 / x-api-key")
+
+    UpdateElementStyle(req, $bgColor="#F4F4F5", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(agent, $bgColor="#F4F4F5", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(admin, $bgColor="#E4E4E7", $fontColor="#18181B", $borderColor="#3F3F46")
+    UpdateElementStyle(caseflow, $bgColor="#27272A", $fontColor="#FFFFFF", $borderColor="#18181B")
+    UpdateElementStyle(gemini, $bgColor="#FFFFFF", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(openai, $bgColor="#FFFFFF", $fontColor="#18181B", $borderColor="#52525B")
+    UpdateElementStyle(claude, $bgColor="#FFFFFF", $fontColor="#18181B", $borderColor="#52525B")
+
+    UpdateRelStyle(req, caseflow, $textColor="#27272A", $lineColor="#52525B", $offsetX="-38", $offsetY="-10")
+    UpdateRelStyle(agent, caseflow, $textColor="#27272A", $lineColor="#52525B", $offsetX="-10", $offsetY="-12")
+    UpdateRelStyle(admin, caseflow, $textColor="#27272A", $lineColor="#52525B", $offsetX="20", $offsetY="-8")
+    UpdateRelStyle(caseflow, gemini, $textColor="#27272A", $lineColor="#52525B", $offsetX="-40", $offsetY="-10")
+    UpdateRelStyle(caseflow, openai, $textColor="#27272A", $lineColor="#52525B", $offsetX="-10", $offsetY="-12")
+    UpdateRelStyle(caseflow, claude, $textColor="#27272A", $lineColor="#52525B", $offsetX="22", $offsetY="-10")
+
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")

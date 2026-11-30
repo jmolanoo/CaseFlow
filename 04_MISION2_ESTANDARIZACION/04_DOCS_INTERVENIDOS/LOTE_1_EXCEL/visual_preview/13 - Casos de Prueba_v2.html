@@ -1,0 +1,331 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+    body{font-family:Calibri,Carlito,Arial,sans-serif;margin:24px;background:#fff;color:#222;}
+    h2{color:#1F497D;border-bottom:2px solid #1F497D;padding-bottom:4px;font-size:15px;}
+    table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:22px;}
+    td{border:1px solid #CBD5E1;padding:5px 7px;vertical-align:top;word-break:break-word;}
+    </style></head><body>
+<h2>13 - Casos de Prueba.xlsx — Hoja: Plantilla de Casos de Prueba</h2><table>
+<tr>
+<td style="color:#1F497D;font-weight:bold;">Matriz Consolidada de Casos de Prueba de Software — CaseFlow AI</td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#365F91;">Elaborado por: Danna Nerieth Palencia &amp; Jairo Molano Salgado | USCO — Ingeniería de Software Electiva 1</td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#595959;">Proyecto: CaseFlow AI — Plataforma Inteligente Multi-Tenant de Mesas de Ayuda (v1.0.0)</td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#595959;">Corte de Verificación: 21/11/2026 (Entorno VPS Ubuntu 24.04 | 42 Ejecutados y Aprobados | 3 Planificados / Pendientes)</td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="color:#222222;"></td>
+<td style="background:#365F91;color:#FFFFFF;font-weight:bold;">Información para el Seguimiento</td>
+</tr>
+<tr>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Id</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Caso de Prueba</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Descripción</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Fecha</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Área Funcional / Sub proceso</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Funcionalidad / Característica</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Datos / Acciones de Entrada</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Resultado Esperado</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Requerimientos de Ambiente de Pruebas</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Procedimientos especiales requeridos</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Dependencias con otros casos de Prueba</td>
+<td style="background:#1F497D;color:#FFFFFF;font-weight:bold;">Resultado Obtenido</td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-01</td>
+<td style="color:#222222;">Registro exitoso de usuario</td>
+<td style="color:#222222;">POST /api/auth/register con datos válidos</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Autenticación</td>
+<td style="color:#222222;">Registro</td>
+<td style="color:#222222;">Nombre, email nuevo y password</td>
+<td style="color:#222222;">HTTP 201 + JWT firmado</td>
+<td style="color:#222222;">HTTP 201 + token emitido</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_auth.py::test_register_success</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-02</td>
+<td style="background:#F4F7FA;color:#222222;">Rechazo de email duplicado</td>
+<td style="background:#F4F7FA;color:#222222;">POST /api/auth/register con correo existente</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Autenticación</td>
+<td style="background:#F4F7FA;color:#222222;">Registro</td>
+<td style="background:#F4F7FA;color:#222222;">Email ya registrado</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 400 duplicado</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 400 retornado</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_auth.py::test_register_duplicate_email</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-03</td>
+<td style="color:#222222;">Login exitoso de usuario</td>
+<td style="color:#222222;">POST /api/auth/login con credenciales correctas</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Autenticación</td>
+<td style="color:#222222;">Login</td>
+<td style="color:#222222;">Email y password válidos</td>
+<td style="color:#222222;">HTTP 200 + Bearer JWT</td>
+<td style="color:#222222;">HTTP 200 + token válido</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_auth.py::test_login_success</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-04</td>
+<td style="background:#F4F7FA;color:#222222;">Rechazo de password erróneo</td>
+<td style="background:#F4F7FA;color:#222222;">POST /api/auth/login con clave inválida</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Autenticación</td>
+<td style="background:#F4F7FA;color:#222222;">Login</td>
+<td style="background:#F4F7FA;color:#222222;">Password incorrecto</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 401 No autorizado</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 401 retornado</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_auth.py::test_login_wrong_password</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-05</td>
+<td style="color:#222222;">Consulta de perfil autenticado</td>
+<td style="color:#222222;">GET /api/auth/me con Bearer token</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Autenticación</td>
+<td style="color:#222222;">Perfil /me</td>
+<td style="color:#222222;">Header Authorization válido</td>
+<td style="color:#222222;">HTTP 200 + perfil JSON</td>
+<td style="color:#222222;">HTTP 200 + datos exactos</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_auth.py::test_get_me_authenticated</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-06</td>
+<td style="background:#F4F7FA;color:#222222;">Bloqueo de perfil sin token</td>
+<td style="background:#F4F7FA;color:#222222;">GET /api/auth/me sin cabecera Authorization</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Autenticación</td>
+<td style="background:#F4F7FA;color:#222222;">Perfil /me</td>
+<td style="background:#F4F7FA;color:#222222;">Sin token</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 401 No autorizado</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 401 retornado</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_auth.py::test_get_me_unauthorized</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-07</td>
+<td style="color:#222222;">Estado inicial bóveda vacía</td>
+<td style="color:#222222;">GET /api/ai/vault/status sin claves</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Bóveda BYOK</td>
+<td style="color:#222222;">Estado Vault</td>
+<td style="color:#222222;">Usuario sin credencial</td>
+<td style="color:#222222;">is_connected: False</td>
+<td style="color:#222222;">is_connected: False</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_ai_vault.py::test_get_vault_status_empty</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-08</td>
+<td style="background:#F4F7FA;color:#222222;">Ping de conexión BYOK sintético</td>
+<td style="background:#F4F7FA;color:#222222;">POST /api/ai/vault/test con clave test-*</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Bóveda BYOK</td>
+<td style="background:#F4F7FA;color:#222222;">Ping Test</td>
+<td style="background:#F4F7FA;color:#222222;">provider=gemini, api_key=test-*</td>
+<td style="background:#F4F7FA;color:#222222;">success=True, latencia >0ms</td>
+<td style="background:#F4F7FA;color:#222222;">Latencia y modelos devueltos</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_ai_vault.py::test_ai_test_mock_key</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-09</td>
+<td style="color:#222222;">Conexión y cifrado de clave BYOK</td>
+<td style="color:#222222;">POST /api/ai/vault/connect</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Bóveda BYOK</td>
+<td style="color:#222222;">Conexión BYOK</td>
+<td style="color:#222222;">Clave proveedor gemini</td>
+<td style="color:#222222;">Clave cifrada Fernet en BD</td>
+<td style="color:#222222;">Almacenada cifrada y activa</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_ai_vault.py::test_connect_ai_key</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-10</td>
+<td style="background:#F4F7FA;color:#222222;">Desconexión segura de IA</td>
+<td style="background:#F4F7FA;color:#222222;">DELETE /api/ai/vault/disconnect</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Bóveda BYOK</td>
+<td style="background:#F4F7FA;color:#222222;">Desconexión</td>
+<td style="background:#F4F7FA;color:#222222;">Usuario con clave activa</td>
+<td style="background:#F4F7FA;color:#222222;">is_connected: False</td>
+<td style="background:#F4F7FA;color:#222222;">Desconectada sin error</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_ai_vault.py::test_disconnect_ai_key</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-11</td>
+<td style="color:#222222;">Creación de mesa vía Wizard</td>
+<td style="color:#222222;">POST /api/desks/wizard con categorías y SLAs</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Help Desks</td>
+<td style="color:#222222;">Onboarding Wizard</td>
+<td style="color:#222222;">Nombre, slug, categorías, SLAs</td>
+<td style="color:#222222;">HTTP 201 + mesa + contexto</td>
+<td style="color:#222222;">Mesa creada atómicamente</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_help_desks.py::test_create_help_desk_wizard</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-12</td>
+<td style="background:#F4F7FA;color:#222222;">Rechazo de slug duplicado</td>
+<td style="background:#F4F7FA;color:#222222;">POST /api/desks/wizard con slug repetido</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Help Desks</td>
+<td style="background:#F4F7FA;color:#222222;">Validación Slug</td>
+<td style="background:#F4F7FA;color:#222222;">Slug existente</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 400 slug duplicado</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 400 retornado</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_help_desks.py::test_create_help_desk_duplicate_slug</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-13</td>
+<td style="color:#222222;">Listado de mesas del usuario</td>
+<td style="color:#222222;">GET /api/desks con métricas y rol</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Help Desks</td>
+<td style="color:#222222;">Mis Mesas</td>
+<td style="color:#222222;">Token de usuario miembro</td>
+<td style="color:#222222;">Lista filtrada por membresía</td>
+<td style="color:#222222;">Conteos y rol correctos</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_help_desks.py::test_list_my_help_desks</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-14</td>
+<td style="background:#F4F7FA;color:#222222;">Detalle de mesa por slug</td>
+<td style="background:#F4F7FA;color:#222222;">GET /api/desks/{slug}</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Help Desks</td>
+<td style="background:#F4F7FA;color:#222222;">Detalle Mesa</td>
+<td style="background:#F4F7FA;color:#222222;">Slug válido</td>
+<td style="background:#F4F7FA;color:#222222;">HTTP 200 + categorías + SLAs</td>
+<td style="background:#F4F7FA;color:#222222;">Esquema completo retornado</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_help_desks.py::test_get_help_desk_by_slug</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-15</td>
+<td style="color:#222222;">Toggle de IA en mesa por admin</td>
+<td style="color:#222222;">PATCH /api/desks/{slug}/ai-toggle</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Help Desks</td>
+<td style="color:#222222;">Toggle IA Mesa</td>
+<td style="color:#222222;">is_ai_enabled toggle</td>
+<td style="color:#222222;">Estado actualizado en BD</td>
+<td style="color:#222222;">Alternancia persistida</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_help_desks.py::test_toggle_ai_help_desk</td>
+<td style="color:#222222;"></td>
+</tr>
+<tr>
+<td style="background:#F4F7FA;color:#222222;">CP-16</td>
+<td style="background:#F4F7FA;color:#222222;">Cifrado/descifrado Fernet roundtrip</td>
+<td style="background:#F4F7FA;color:#222222;">encrypt_key() y decrypt_key() en crypto_service</td>
+<td style="background:#F4F7FA;color:#222222;">21/11/2026</td>
+<td style="background:#F4F7FA;color:#222222;">Criptografía</td>
+<td style="background:#F4F7FA;color:#222222;">Fernet AES/SHA256</td>
+<td style="background:#F4F7FA;color:#222222;">Texto plano API Key</td>
+<td style="background:#F4F7FA;color:#222222;">Texto descifrado == original</td>
+<td style="background:#F4F7FA;color:#222222;">Integridad 100% verificada</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="background:#F4F7FA;color:#222222;">Verificado: test_crypto_and_health.py::test_crypto_roundtrip</td>
+<td style="background:#F4F7FA;color:#222222;"></td>
+</tr>
+<tr>
+<td style="color:#222222;">CP-17</td>
+<td style="color:#222222;">Sonda operativa /api/health</td>
+<td style="color:#222222;">GET /api/health</td>
+<td style="color:#222222;">21/11/2026</td>
+<td style="color:#222222;">Infraestructura</td>
+<td style="color:#222222;">Healthcheck</td>
+<td style="color:#222222;">Petición GET</td>
+<td style="color:#222222;">HTTP 200 status=ok</td>
+<td style="color:#222222;">HTTP 200 status=ok</td>
+<td style="background:#E6F4EA;color:#137333;font-weight:bold;">Aprobado</td>
+<td style="color:#222222;">Verificado: test_crypto_and_health.py::test_health_check</td>
+<td style="color:#222222;"></td>
+</tr>
+</table>
+</body></html>

@@ -1,0 +1,19 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+quadrantChart
+    title Matriz de Riesgos de Calidad — CaseFlow AI
+    x-axis "Probabilidad Baja" --> "Probabilidad Alta"
+    y-axis "Impacto Bajo" --> "Impacto Alto"
+    quadrant-1 "Crítico (Mitigación Activa)"
+    quadrant-2 "Preventivo (Alto Impacto)"
+    quadrant-3 "Control Rutinario"
+    quadrant-4 "Deuda Técnica"
+    "Fuga RBAC": [0.18, 0.90]
+    "Exposición API Keys": [0.35, 0.78]
+    "Incumplimiento SLA": [0.56, 0.68]
+    "Fallo Red LLM": [0.78, 0.58]
+    "Regresión UI Trimodal": [0.56, 0.36]
+    "Deprecaciones DEF-20": [0.82, 0.18]

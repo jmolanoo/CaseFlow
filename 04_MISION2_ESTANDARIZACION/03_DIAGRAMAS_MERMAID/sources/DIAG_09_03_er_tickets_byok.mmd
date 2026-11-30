@@ -1,0 +1,85 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+erDiagram
+    direction LR
+
+    users ||--o{ ticket_comments : "user_id"
+    users ||--o{ tickets : "requester_id / assignee_id (nullable)"
+    users ||--o{ user_ai_credentials : "user_id (ON DELETE CASCADE)"
+
+    help_desks ||--o{ tickets : "ON DELETE CASCADE"
+    help_desks |o--o{ user_ai_credentials : "nullable, ON DELETE CASCADE"
+    help_desks ||--o| help_desk_contexts : "UNIQUE, ON DELETE CASCADE"
+    help_desks ||--o{ ai_feature_toggles : "ON DELETE CASCADE"
+
+    tickets ||--o{ ticket_comments : "ON DELETE CASCADE"
+
+    users {
+        int id PK
+        varchar(255) email UK "Ref"
+        varchar(255) full_name "Ref"
+    }
+
+    help_desks {
+        int id PK
+        varchar(100) slug UK "Ref"
+        boolean is_ai_enabled "Ref"
+    }
+
+    tickets {
+        int id PK
+        int help_desk_id FK "NOT NULL"
+        int requester_id FK "NOT NULL"
+        int assignee_id FK "nullable"
+        int category_id FK "nullable -> categories"
+        int priority_id FK "nullable -> priorities"
+        varchar(50) ticket_code UK "NOT NULL"
+        varchar(255) title "NOT NULL"
+        text description "NOT NULL"
+        varchar(50) status "open|in_progress|waiting|resolved|closed"
+        datetime created_at
+        datetime resolved_at "nullable"
+    }
+
+    ticket_comments {
+        int id PK
+        int ticket_id FK "NOT NULL"
+        int user_id FK "NOT NULL"
+        text message "NOT NULL"
+        boolean is_internal "default false"
+        datetime created_at
+    }
+
+    user_ai_credentials {
+        int id PK
+        int user_id FK "NOT NULL"
+        int help_desk_id FK "nullable"
+        varchar(50) provider "gemini|openai|claude"
+        text encrypted_api_key "Fernet AES"
+        varchar(100) model_name "NOT NULL"
+        float latency_ms "nullable"
+        boolean is_active "default true"
+        datetime created_at
+        datetime updated_at
+    }
+
+    help_desk_contexts {
+        int id PK
+        int help_desk_id FK,UK "NOT NULL"
+        text content "Markdown"
+        int version "default 1"
+        datetime updated_at
+    }
+
+    ai_feature_toggles {
+        int id PK
+        int help_desk_id FK "NOT NULL"
+        varchar(100) feature_name "NOT NULL"
+        boolean role_requester "default true"
+        boolean role_agent "default true"
+        boolean role_admin "default true"
+        boolean is_enabled "default true"
+    }

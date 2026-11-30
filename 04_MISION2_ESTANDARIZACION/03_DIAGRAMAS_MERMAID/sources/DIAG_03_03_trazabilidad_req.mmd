@@ -1,0 +1,107 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+---
+requirementDiagram
+    direction LR
+
+    functionalRequirement RF_01_02 {
+        id: "RF-01/02"
+        text: "Registro, login JWT HS256 y hashing Bcrypt"
+        risk: high
+        verifymethod: test
+    }
+
+    functionalRequirement RF_10 {
+        id: "RF-10"
+        text: "Aislamiento RBAC HTTP 403 y notas internas ocultas"
+        risk: high
+        verifymethod: test
+    }
+
+    functionalRequirement RF_11_12 {
+        id: "RF-11/12"
+        text: "Radicación sin prioridad y triaje manual PATCH /priority"
+        risk: medium
+        verifymethod: test
+    }
+
+    functionalRequirement RF_16 {
+        id: "RF-16"
+        text: "Bóveda BYOK aislada por mesa cifrada con Fernet"
+        risk: high
+        verifymethod: test
+    }
+
+    functionalRequirement RF_21 {
+        id: "RF-21"
+        text: "Matriz granular de 5 toggles de gobernanza IA por rol"
+        risk: medium
+        verifymethod: test
+    }
+
+    element MOD_AUTH {
+        type: "Módulo Backend"
+        docref: "app/auth.py + routers/auth.py"
+    }
+
+    element MOD_RBAC {
+        type: "Módulo Backend"
+        docref: "routers/help_desks.py + tickets.py"
+    }
+
+    element MOD_TICKETS {
+        type: "Módulo Backend"
+        docref: "app/routers/tickets.py"
+    }
+
+    element MOD_VAULT {
+        type: "Módulo Backend"
+        docref: "routers/ai_vault.py + crypto_service.py"
+    }
+
+    element MOD_GOV {
+        type: "Módulo Backend"
+        docref: "app/routers/ai_context.py"
+    }
+
+    element TST_AUTH {
+        type: "Suite Pytest (6 PASSED)"
+        docref: "tests/test_auth.py"
+    }
+
+    element TST_RBAC {
+        type: "Suite Pytest (1 PASSED)"
+        docref: "tests/test_role_permissions.py"
+    }
+
+    element TST_TICKETS {
+        type: "Suite Pytest (2 PASSED)"
+        docref: "tests/test_tickets.py"
+    }
+
+    element TST_VAULT {
+        type: "Suites Pytest (5 PASSED)"
+        docref: "test_ai_vault + test_desk_ai_vault"
+    }
+
+    element TST_GOV {
+        type: "Suite Pytest (3 PASSED)"
+        docref: "tests/test_copilot_and_gov.py"
+    }
+
+    MOD_AUTH - satisfies -> RF_01_02
+    TST_AUTH - verifies -> RF_01_02
+
+    MOD_RBAC - satisfies -> RF_10
+    TST_RBAC - verifies -> RF_10
+
+    MOD_TICKETS - satisfies -> RF_11_12
+    TST_TICKETS - verifies -> RF_11_12
+
+    MOD_VAULT - satisfies -> RF_16
+    TST_VAULT - verifies -> RF_16
+
+    MOD_GOV - satisfies -> RF_21
+    TST_GOV - verifies -> RF_21

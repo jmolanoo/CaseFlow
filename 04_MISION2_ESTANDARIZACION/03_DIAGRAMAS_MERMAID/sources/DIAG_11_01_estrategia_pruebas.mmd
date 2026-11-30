@@ -1,0 +1,33 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  flowchart:
+    wrappingWidth: 640
+---
+flowchart TD
+    START(["Inicio de Verificación — Commit / Cierre de Iteración"])
+
+    L1["<b>Nivel 1 · Pruebas Unitarias Puras (Backend)</b><br/>Cifrado Fernet (test_crypto_roundtrip) y sondas / y /api/health · test_crypto_and_health.py (3/3 PASSED)"]
+    L2["<b>Nivel 2 · Integración API REST + SQLite Aislada (conftest.py + TestClient ASGI)</b><br/>auth (6) · help_desks (5) · ai_vault (4) · copilot_gov (3) · tickets (2) · ai_context (1) · desk_vault (1) — 22/22 PASSED"]
+    L3["<b>Nivel 3 · Seguridad y Autorización RBAC Multi-Tenant</b><br/>Matriz admin/agent/requester · HTTP 403 · Notas internas ocultas · test_role_permissions (1) + members_inv (1) — 2/2 PASSED"]
+    L4["<b>Nivel 4 · Build y Tipado Estricto Frontend SPA</b><br/>Compilación TypeScript + Vite (tsc &amp;&amp; vite build) · 0 errores en 2.24s · Bundle 423 kB JS (115 kB gzip)"]
+    L5["<b>Nivel 5 · Salud de Contenedores Docker en VPS (nihon-server)</b><br/>docker compose: caseflow-backend + caseflow-frontend healthy · Proxy Nginx /api/health HTTP 200 (puertos 8000 / 5173)"]
+
+    GATE["<b>Quality Gate Obligatorio CaseFlow AI</b><br/>27/27 Pytest · Cobertura ≥ 80% (85% real) · 0 errores TS · Docker Healthy · 0 DEF Críticos/Altos"]
+
+    PASS["<b>Cierre Aprobado — [VEREDICTO: APROBADO 100%]</b><br/>Sincronización GitHub + Documentación PMO Drive"]
+    FAIL["<b>Rechazado — Registro en Doc 14 / Doc 17 (DEF-XX)</b><br/>Análisis de causa raíz, remediación y regresión"]
+
+    START --> L1 --> L2 --> L3 --> L4 --> L5 --> GATE
+    GATE -->|Cumple 100%| PASS
+    GATE -->|Fallo detectado| FAIL
+    FAIL -.->|Re-ejecución integral| L1
+
+    classDef term fill:#27272A,stroke:#18181B,color:#FFFFFF,stroke-width:1.8px
+    classDef step fill:#F4F4F5,stroke:#52525B,color:#18181B,stroke-width:1.4px
+    classDef gate fill:#E4E4E7,stroke:#18181B,color:#18181B,stroke-width:2px
+
+    class START,PASS term
+    class L1,L2,L3,L4,L5,FAIL step
+    class GATE gate

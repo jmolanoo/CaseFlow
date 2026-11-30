@@ -1,0 +1,37 @@
+flowchart LR​
+    A([Radicación de Caso]) --> B{¿Asistencia IA?}​
+    B -- Sí --> C[Análisis Contextual & Sugerencia]​
+    B -- No --> D[Clasificación Manual Directa]​
+    C --> E[Cálculo Automático de SLAs]​
+    D --> E​
+    E --> F[En Espera / Asignado]​
+    F --> G[En Progreso & Respuestas]​
+    G --> H[Captura de Diagnóstico de Cierre]​
+    H --> I([Resuelto & Sello de SLA])​
+    I --> J[(Ingesta a Memoria Viva)]​
+``` 
+4.3. Diagrama de Arquitectura: Memoria de Soporte y BYOK 
+```mermaid​
+flowchart TD​
+    subgraph Cliente [Frontend SPA - Trimodal]​
+        UI[Vite + React 18 + Tailwind]​
+        Theme[Selector Trimodal Claro/Oscuro/AMOLED]​
+    end​
+    subgraph Servidor [Backend FastAPI - Python 3.12]​
+        API[Endpoints REST & RBAC]​
+        Vault[Bóveda Criptográfica AES-256]​
+        SLA[Motor de Temporizadores SLA]​
+        Memory[Help Desk Context en Markdown]​
+    end​
+    subgraph Proveedores [Modelos Privados BYOK]​
+        Gemini[Google Gemini API]​
+        Claude[Anthropic Claude API]​
+
+        OpenAI[OpenAI GPT-4o]​
+    end​
+    UI --> API​
+    API --> Vault​
+    API --> SLA​
+    API --> Memory​
+    Vault -.-> Proveedores​
+```

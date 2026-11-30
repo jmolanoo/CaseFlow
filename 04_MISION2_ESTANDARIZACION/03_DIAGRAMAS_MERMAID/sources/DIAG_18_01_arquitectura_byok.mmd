@@ -1,0 +1,48 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  layout: elk
+---
+flowchart LR
+    subgraph Client ["Presentación SPA"]
+        UI["Frontend React 18<br/>WorkspaceView,<br/>TicketCreateModal,<br/>TicketAttendModal<br/>e Ingesta Histórica"]
+    end
+
+    subgraph Governance ["Gobierno, Bóveda y Despacho — FastAPI"]
+        Guard["Guardias RBAC y<br/>AIFeatureToggle<br/>5 capacidades por rol<br/>y aislamiento por mesa"]
+        Vault["Bóveda BYOK por Mesa<br/>CryptoService: Fernet<br/>AES-128 + HMAC-SHA256<br/>user_ai_credentials"]
+        ContextDB[("HelpDeskContext<br/>Markdown versionado<br/>+ Tickets resueltos")]
+        AISvc["AIService (HTTPX)<br/>TLS 443 Saliente<br/>Zero-Ingress<br/>Timeout 8 s y latencia"]
+    end
+
+    subgraph Providers ["Proveedores LLM — BYOK"]
+        Gemini["Google Gemini API<br/>gemini-2.0-flash<br/>1.5-flash / 1.5-pro"]
+        OpenAI["OpenAI API<br/>gpt-4o-mini<br/>gpt-4o"]
+        Claude["Anthropic Claude<br/>claude-3-5-haiku<br/>claude-3-5-sonnet"]
+    end
+
+    UI -->|"HTTPS JSON<br/>JWT Bearer"| Guard
+    Guard -->|"1. Descifra<br/>API Key"| Vault
+    Guard -->|"2. Inyecta<br/>Contexto"| ContextDB
+    Guard -->|"3. Autoriza<br/>petición"| AISvc
+    Vault -.->|"Clave en<br/>memoria"| AISvc
+    ContextDB -.->|"Prompt<br/>contextual"| AISvc
+    AISvc -->|"TLS 443<br/>API Key"| Gemini
+    AISvc -->|"TLS 443<br/>Bearer"| OpenAI
+    AISvc -->|"TLS 443<br/>x-api-key"| Claude
+
+    classDef dark fill:#27272A,stroke:#18181B,stroke-width:1.5px,color:#FFFFFF
+    classDef primary fill:#F4F4F5,stroke:#52525B,stroke-width:1.5px,color:#18181B
+    classDef secondary fill:#E4E4E7,stroke:#3F3F46,stroke-width:1.5px,color:#18181B
+    classDef ext fill:#FFFFFF,stroke:#52525B,stroke-width:1.5px,stroke-dasharray:5 3,color:#18181B
+
+    class Guard,AISvc dark
+    class UI,Vault primary
+    class ContextDB secondary
+    class Gemini,OpenAI,Claude ext
+
+    style Client fill:#FAFAFA,stroke:#A1A1AA,stroke-width:1.2px,color:#18181B
+    style Governance fill:#FAFAFA,stroke:#71717A,stroke-width:1.2px,color:#18181B
+    style Providers fill:#FAFAFA,stroke:#A1A1AA,stroke-width:1.2px,color:#18181B
+    linkStyle default stroke:#3F3F46,stroke-width:1.4px

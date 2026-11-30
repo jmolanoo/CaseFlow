@@ -1,0 +1,159 @@
+
+==================== 01 - PMO-Modelo Propuesta.docx ====================
+Paragraphs: 92 | Tables: 2
+  P001 [normal]: Propuesta de servicios profesionales
+  P003 [normal]: CaseFlow AI — Plataforma Inteligente Multi-Tenant de Mesas de Ayuda
+  P004 [normal]: Fecha: 21/11/2026 | Versión 2.0
+  P006 [normal]: Tabla de contenido
+  P008 [normal]: Historial de versiones
+  P009 [normal]: Información del proyecto
+  P011 [normal]: Resumen ejecutivo
+  P012 [normal]: La presente propuesta técnica y académica, elaborada de manera conjunta por Danna Nerieth Palencia y Jairo Molano Salgado, estudiantes del P
+  P013 [normal]: En múltiples organizaciones e instituciones, la recepción y atención de solicitudes de soporte técnico y operativo se encuentra fragmentada 
+  P014 [normal]: CaseFlow AI resuelve esta problemática mediante una aplicación web Cliente-Servidor no monolítica que actúa como Punto Único de Contacto (SP
+  P015 [normal]: Evolución verificada respecto a la versión 1.0 (22/10/2026): mientras la propuesta inicial partía de un prototipo navegable demostrativo con
+  P016 [normal]: Nuestro entendimiento
+  P017 [normal]: La necesidad institucional que origina CaseFlow AI surge de la pérdida de trazabilidad operativa cuando las peticiones internas carecen de u
+  P018 [normal]: Estructura del flujo operativo requerido
+  P019 [normal]: • Gobierno multi-tenant por Mesa de Ayuda: separación estricta de tickets, miembros, catálogos, memoria de soporte y credenciales de IA por 
+  P020 [normal]: • Radicación sin fricción y triaje responsable: los solicitantes radican incidencias sin manipular arbitrariamente la prioridad; las mesas c
+  P021 [normal]: • Atención especializada con separación de responsabilidades: inspección limpia del detalle e hilo cronológico (TicketViewModal) separada de
+  P022 [normal]: • Soberanía económica y de datos en IA (BYOK): el software no impone suscripciones ni asume costos de API; cada mesa puede vincular su propi
+  P023 [normal]: • Estado de transparencia técnica: las pruebas de conectividad y latencia de la bóveda BYOK se ejecutan vía HTTPS real contra los proveedore
+  P024 [normal]: Objetivos
+  Table 0 (4x5): ['Fecha', 'Versión', 'Autor', 'Organización', 'Descripción']
+  Table 1 (5x2): ['Empresa / Organización', 'Universidad Surcolombiana (USC']
+
+==================== 03 - PMOI-Documento de requerimientos.docx ====================
+Paragraphs: 118 | Tables: 3
+  P001 [Normal]: Documento de requerimientos de software
+  P003 [Normal]: CaseFlow AI — Especificación de Requerimientos de Software (ERS)
+  P004 [Normal]: Fecha: 21/11/2026 | Versión 2.0
+  P006 [Normal]: Tabla de contenido
+  P008 [Normal]: Historial de Versiones
+  P009 [Normal]: Información del Proyecto
+  P010 [Normal]: Aprobaciones
+  P012 [Normal]: Propósito
+  P013 [Normal]: Este documento especifica de manera formal y verificable los requerimientos funcionales, reglas de negocio, interfaces externas y atributos 
+  P014 [Normal]: A diferencia de la especificación inicial del 22/10/2026 basada en un prototipo SPA con datos en memoria, esta versión consolida la evolució
+  P015 [Normal]: Alcance del producto / Software
+  P016 [Normal]: CaseFlow AI es una plataforma web Cliente-Servidor no monolítica de gestión de Mesas de Ayuda (Help Desks) multi-tenant bajo el enfoque de P
+  P017 [Normal]: • Propósito general: centralizar la radicación, clasificación, atención, diagnóstico y análisis de solicitudes institucionales reduciendo ti
+  P018 [Normal]: • Beneficios organizacionales: visibilidad en tiempo real del estado de cada caso, prevención de incumplimientos de SLA, aislamiento de dato
+  P019 [Normal]: • Alcance verificado en código: 32 endpoints REST en FastAPI, 11 entidades SQLAlchemy, 14 componentes React principales, empaquetado Docker 
+  P020 [Normal]: Referencias
+  P021 [Normal]: • REF-01. Rúbrica de Proyecto Final — Ingeniería de Software – Electiva 1, Universidad Surcolombiana, Ing. Eduardo Martínez Vidal, 2026.
+  P022 [Normal]: • REF-02. Documento 01 — Propuesta CaseFlow AI (v2.0, 21/11/2026), Carpeta Oficial Google Drive CaseFlow.
+  P023 [Normal]: • REF-03. Documento 02 — Prototipo Bajo Componentes CaseFlow AI (v2.0), basado en el informe de prototipo inicial del 22/10/2026 y la arquit
+  P024 [Normal]: • REF-04. Documento 04 — Historias de Usuario y Criterios Gherkin (v2.0) y Documento 05 — Product Backlog (v2.0).
+  P050 [Normal]: RF-01 — Registro autónomo de usuarios [CU-01 | HU-CF-001 | Implementado y Verificado]: El sistema permite registrar cuentas mediante POST /a
+  P051 [Normal]: RF-02 — Inicio de sesión y verificación de identidad [CU-01 | HU-CF-001 | Implementado y Verificado]: El sistema autentica usuarios mediante
+  P052 [Normal]: RF-03 — Recuperación y cambio de contraseña [HU-CF-002, HU-CF-003 | Planificado — Backlog Futuro]: Contemplado desde la especificación inici
+  P054 [Normal]: RF-04 — Creación guiada de Mesa de Ayuda (Onboarding Wizard) [CU-02 | HU-CF-037 | Implementado y Verificado]: Mediante POST /api/desks/wizar
+  P055 [Normal]: RF-05 — Conmutador central 'Mis Mesas de Ayuda' [CU-02, CU-14 | HU-CF-043 | Implementado y Verificado]: Mediante GET /api/desks el panel pri
+  P056 [Normal]: RF-06 — Gestión de catálogos de categorías y prioridades SLA [CU-02 | HU-CF-025..027 | Implementado en Wizard / CRUD posterior en Backlog]: 
+  P058 [Normal]: RF-07 — Enlaces de invitación personalizados multi-rol [CU-12 | HU-CF-042 | Implementado y Verificado]: Los administradores crean, listan, p
+  P059 [Normal]: RF-08 — Incorporación autónoma mediante enlace o código [CU-13 | HU-CF-043 | Implementado y Verificado]: Mediante GET /api/desks/invitations
+  P060 [Normal]: RF-09 — Administración integral de miembros y salvaguardas [CU-11 | HU-CF-044 | Implementado y Verificado]: Mediante GET/PATCH/DELETE /api/d
+  P061 [Normal]: RF-10 — Aislamiento estricto RBAC en API y cliente [CU-16 | HU-CF-021..024 | Implementado y Verificado]: Los roles no administrativos recibe
+  P063 [Normal]: RF-11 — Radicación de tickets y lógica desacoplada de prioridad [CU-04 | HU-CF-005, HU-CF-045 | Implementado y Verificado]: Mediante POST /a
+  P064 [Normal]: RF-12 — Triaje manual de prioridad por personal técnico [CU-05 | HU-CF-045 | Implementado y Verificado]: Mediante PATCH /api/desks/{slug}/ti
+  P065 [Normal]: RF-13 — Separación de modales de Inspección y Atención [CU-05, CU-06 | HU-CF-009, HU-CF-045 | Implementado y Verificado]: El frontend separa
+  P066 [Normal]: RF-14 — Filtros avanzados, asignación ('Tomar Caso') y evaluación de SLA [CU-06, CU-14 | HU-CF-007, HU-CF-014..020 | Implementado y Verifica
+  P067 [Normal]: RF-15 — Hilo cronológico de respuestas y notas internas confidenciales [CU-06 | HU-CF-012, HU-CF-018 | Implementado y Verificado]: POST /api
+  P069 [Normal]: RF-16 — Validación de conectividad, latencia y cifrado BYOK por mesa [CU-03 | HU-CF-038 | Implementado y Verificado]: Mediante /api/ai/vault
+  P070 [Normal]: RF-17 — Consistencia verídica del estado de IA de la mesa [CU-03 | HU-CF-038 | Implementado y Verificado]: El estado operativo de IA se calc
+  P072 [Normal]: RF-18 — Gestión y versionamiento del Help Desk Context [CU-07 | HU-CF-039 | Implementado y Verificado]: Mediante GET/PUT /api/desks/{slug}/c
+  P073 [Normal]: RF-19 — Ingesta retrospectiva de tickets históricos [CU-08 | HU-CF-039 | Implementado y Verificado]: Mediante POST /api/desks/{slug}/context
+  P074 [Normal]: RF-20 — Asistencia en radicación, Copiloto de soporte y aprendizaje dinámico [CU-04, CU-09 | HU-CF-032..034, HU-CF-040 | Implementado con Mo
+  P075 [Normal]: RF-21 — Matriz de gobernanza granular de IA por función y rol (RBAC) [CU-10 | HU-CF-041 | Implementado y Verificado]: Mediante GET/PUT /api/
+  P077 [Normal]: RF-22 — Tableros de métricas operativas y gráficas interactivas [CU-14 | HU-CF-028..031 | Implementado y Verificado]: El Dashboard y el Work
+  P078 [Normal]: RF-23 — Sistema visual trimodal Duo-Tone y estándar de diseño [CU-15 | HU-CF-046 | Implementado y Verificado]: La SPA ofrece conmutación en 
+  P089 [Normal]: Interfaz web SPA responsiva construida en React 18, TypeScript y Tailwind CSS bajo principios Software Craft: tres modos de color (Claro, Os
+  Table 0 (4x5): ['Fecha', 'Versión', 'Autor', 'Organización', 'Descripción']
+  Table 1 (7x2): ['Empresa / Organización', 'Universidad Surcolombiana (USC']
+  Table 2 (5x5): ['Nombre y Apellido', 'Cargo', 'Departamento u Organización', 'Fecha', 'Firma']
+
+==================== 08 - PMO-Casos de Uso.docx ====================
+Paragraphs: 75 | Tables: 63
+  P001 [normal]: Especificación de Casos de Uso
+  P003 [normal]: CaseFlow AI — Especificación de Casos de Uso
+  P004 [normal]: Fecha: 21/11/2026 | Versión 2.0
+  P006 [normal]: Tabla de contenido
+  P008 [normal]: Historial de Versiones
+  P009 [normal]: Información del Proyecto
+  P010 [normal]: Aprobaciones
+  P012 [normal]: Resumen Ejecutivo
+  P013 [normal]: El presente documento especifica formalmente los actores y los dieciséis (16) Casos de Uso consolidados (CU-01 a CU-16) que gobiernan la ope
+  P014 [normal]: Asimismo, conserva la trazabilidad directa con los 31 casos de uso conceptuales y 5 capacidades de IA del prototipo inicial (registrados en 
+  P015 [normal]: Diagrama de Casos de Uso
+  P016 [normal]: El modelo de casos de uso agrupa las interacciones de los tres actores humanos (Administrador, Agente de Soporte y Solicitante) y el actor e
+  P017 [normal]: flowchart LR
+    ADM((Administrador))
+    AGT((Agente de Soporte))
+    SOL((Solicitante))
+    AI((Proveedor IA BYOK))
+
+    subgraph CF ["Sis
+  P018 [normal]: Leyenda de relaciones: Las líneas continuas representan asociaciones directas entre actores y casos de uso. El Administrador hereda las capa
+  P019 [normal]: Descripción de Actores
+  P020 [normal]: A continuación se detallan las fichas oficiales de los cuatro (4) actores que interactúan con CaseFlow AI:
+  P021 [normal]: ACT-01 — Administrador de Mesa de Ayuda (admin)
+  P022 [normal]: ACT-02 — Personal de Soporte / Agente (agent)
+  P023 [normal]: ACT-03 — Usuario / Solicitante (requester)
+  P024 [normal]: ACT-04 — Proveedor Externo de IA (BYOK)
+  Table 0 (4x5): ['Fecha', 'Versión', 'Autor', 'Organización', 'Descripción']
+  Table 1 (7x2): ['Empresa / Organización', 'Universidad Surcolombiana (USC']
+  Table 2 (4x5): ['Nombre y Apellido', 'Cargo', 'Departamento u Organización', 'Fecha', 'Firma']
+  Table 3 (5x3): ['Actor', 'Administrador de Mesa de Ayuda', 'Identificador: ACT-01']
+  Table 4 (6x3): ['Atributos', 'Atributos', 'Atributos']
+
+==================== 11 - PMO-Plan de Pruebas de Software.docx ====================
+Paragraphs: 123 | Tables: 3
+  P001 [normal]: Plan de Pruebas de Software
+  P003 [normal]: CaseFlow AI — Plan Maestro de Pruebas de Software
+  P004 [normal]: Fecha: 21/11/2026 | Versión 2.0 (Consolidado Sprints 1–4, Fase 1 y VPS)
+  P006 [normal]: Tabla de contenido
+  P008 [normal]: Historial de Versiones
+  P009 [normal]: Información del Proyecto
+  P011 [normal]: Aprobaciones
+  P013 [normal]: Resumen Ejecutivo
+  P014 [normal]: Este Plan Maestro de Pruebas de Software define la estrategia, alcance, tipos de pruebas, criterios de aceptación, entornos, herramientas, r
+  P015 [normal]: Su propósito es garantizar la confiabilidad funcional, la integridad del aislamiento multi-tenant y RBAC, la seguridad criptográfica de cred
+  P016 [normal]: Alcance de las Pruebas
+  P017 [normal]: El alcance cubre integralmente el backend REST (32 endpoints y 11 modelos ORM), la compilación estricta del frontend SPA y la verificación d
+  P018 [normal]: Elementos de Pruebas
+  P019 [normal]: • Módulo de Autenticación y Seguridad (app/auth.py, app/routers/auth.py): registro, login, Bcrypt, emisión/validación JWT y protección de ru
+  P020 [normal]: • Módulo Criptográfico y Sonda Operativa (app/services/crypto_service.py, app/main.py): cifrado/descifrado Fernet y endpoints / y /api/healt
+  P021 [normal]: • Módulo de Bóveda BYOK (app/routers/ai_vault.py, app/services/ai_service.py): estado de conexión, ping de latencia, guardado cifrado, desco
+  P022 [normal]: • Módulo Multi-Tenant, Miembros e Invitaciones (app/routers/help_desks.py): Onboarding Wizard, catálogos, invitaciones custom con tope/vigen
+  P023 [normal]: • Módulo de Tickets, Triaje de Prioridad y SLAs (app/routers/tickets.py): radicación sin prioridad para solicitantes, triaje manual PATCH /p
+  P024 [normal]: • Módulo de Contexto IA, Copiloto y Gobernanza RBAC (app/routers/ai_context.py): edición de memoria, ingesta retrospectiva, refinamiento, co
+  Table 0 (5x5): ['Fecha', 'Versión', 'Autor', 'Organización', 'Descripción']
+  Table 1 (7x2): ['Empresa / Organización', 'Universidad Surcolombiana (USC']
+  Table 2 (4x5): ['Nombre y Apellido', 'Cargo', 'Departamento u Organización', 'Fecha', 'Firma']
+
+==================== 12 - Informe de Pruebas de Software.docx ====================
+Paragraphs: 78 | Tables: 4
+  P001 [Normal]: FORMATO
+  P002 [Normal]: INFORME PRUEBAS
+  P003 [Normal]: FUNCIONALES Y NO FUNCIONALES
+  P005 [Normal]: CaseFlow AI — Plataforma Inteligente Multi-Tenant de Mesas de Ayuda
+  P007 [Normal]: Neiva, Huila — 21 de noviembre de 2026
+  P008 [Normal]: Aseguramiento de Calidad (QA) — Ingeniería de Software Electiva 1
+  P009 [Normal]: Elaboró: Danna Nerieth Palencia & Jairo Molano Salgado | Supervisión: Ing. Eduardo Martínez Vidal
+  P012 [GEL_Título_gen]: HISTORIAL DE VERSIONES
+  P017 [GEL_Título_gen]: ÍNDICE DE FIGURAS
+  P019 [table of figures]: Imagen 1 - Gráfico de Incidentes por Criticidad	6
+  P022 [GEL_Título_gen]: ÍNDICE DE tablas
+  P024 [table of figures]: Tabla 1 - Estado de las incidencias	5
+  P028 [Heading 1]: INTRODUCCIÓN
+  P031 [Heading 1]: INFORME DE PRUEBAS FUNCIONALES
+  P048 [Heading 1]: INFORME DE PRUEBAS NO FUNCIONALES
+  P064 [Heading 1]: ESTADO DE INCIDENCIAS. FORMATO BITÁCORA DE HALLAZGOS
+  P070 [Heading 1]: CONCLUSIONES
+  P075 [Heading 1]: APROBACIÓN DEL DOCUMENTO
+  Table 0 (4x4): ['VERSIÓN', 'FECHA', 'RESPONSABLE', 'DESCRIPCIÓN']
+  Table 1 (5x4): ['Tipo de defecto', 'Cantidad', 'Análisis', 'Acciones para tomar']
+  Table 2 (7x2): ['ESTADO', 'TOTAL']
+  Table 3 (4x4): ['', 'Elaboró', 'Revisó', 'Aprobó']

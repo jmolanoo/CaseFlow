@@ -1,0 +1,11 @@
+flowchart LR
+    UI["Frontend SPA\n(Workspace / TicketAttendModal / TicketCreateModal)"] --> API["FastAPI REST API\n(RBAC + AIFeatureToggle Guards)"]
+    API --> Vault["Bóveda BYOK por Mesa\n(crypto_service.py: Fernet + SHA-256)"]
+    API --> ContextDB[("Help Desk Context (Markdown)\n+ Historial de Tickets")]
+    API --> Outbound["AIService (httpx.AsyncClient)\nTLS 1.3 Saliente (Zero Ingress)"]
+    Outbound -- "Validación HTTPS & Latencia (ms)" --> Gemini["Google Gemini API"]
+    Outbound -- "Validación HTTPS & Latencia (ms)" --> OpenAI["OpenAI API"]
+    Outbound -- "Validación HTTPS & Latencia (ms)" --> Claude["Anthropic Claude API"]
+```
+
+---

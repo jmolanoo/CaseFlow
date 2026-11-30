@@ -1,0 +1,30 @@
+erDiagram
+    rutas_urbanas ||--o{ despachos_programados : "asigna"
+    buses ||--o{ despachos_programados : "opera"
+    conductores ||--o{ despachos_programados : "conduce"
+    buses {
+        int id_bus PK
+        varchar placa UK
+        varchar numero_interno UK
+        numeric kilometraje_acumulado
+        varchar estado_operativo
+    }
+    conductores {
+        int id_conductor PK
+        varchar nombre_completo
+        numeric horas_conduccion_hoy
+        varchar estado
+    }
+    despachos_programados {
+        int id_despacho PK
+        int id_ruta FK
+        int id_bus FK
+        int id_conductor FK
+        time hora_salida_programada
+        time hora_salida_real
+        int minutos_retraso
+        varchar estado_despacho
+    }
+```
+
+---

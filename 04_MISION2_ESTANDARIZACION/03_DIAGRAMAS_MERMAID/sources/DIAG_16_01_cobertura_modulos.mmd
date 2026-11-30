@@ -1,0 +1,17 @@
+---
+config:
+  theme: neutral
+  fontFamily: '''Merriweather Variable'', serif'
+  themeVariables:
+    xyChart:
+      plotColorPalette: '#71717A, #18181B'
+  xyChart:
+    width: 1240
+    height: 540
+---
+xychart-beta
+    title "Cobertura Real por Módulo en backend/app/ (%) — Meta 80% | Global: 85% (1,345 stmts)"
+    x-axis ["models", "schemas", "auth_r", "crypto", "main", "config", "auth", "ai_vault", "desks", "tickets", "ai_ctx", "database", "ai_svc"]
+    y-axis "Cobertura de Sentencias (%)" 0 --> 100
+    bar [100, 100, 100, 100, 100, 100, 87, 84, 81, 80, 79, 68, 25]
+    line [80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80]
