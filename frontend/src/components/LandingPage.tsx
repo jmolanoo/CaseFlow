@@ -73,7 +73,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             </div>
             <div className="p-4 rounded-2xl bg-surface/60 border border-hairline">
               <span className="text-2xl font-black text-primary block">Trimodal</span>
-              <span className="text-xs text-secondary mt-0.5 block">Claro, Oscuro y AMOLED</span>
+              <span className="text-xs text-secondary mt-0.5 block">Claro, Oscuro y Oled</span>
             </div>
             <div className="p-4 rounded-2xl bg-surface/60 border border-hairline">
               <span className="text-2xl font-black text-rose-500 block">SLA 99.8%</span>
@@ -562,7 +562,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
             </div>
 
-            {/* AMOLED Mode */}
+            {/* Oled Mode */}
             <div className="p-6 rounded-3xl border border-rose-500/40 bg-black text-white shadow-xl space-y-4 hover:scale-[1.03] transition-all">
               <div className="flex items-center justify-between">
                 <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-rose-500">
@@ -572,9 +572,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                   #000000 Puro
                 </span>
               </div>
-              <h3 className="text-lg font-bold text-white">Modo AMOLED</h3>
+              <h3 className="text-lg font-bold text-white">Modo Oled</h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Negros absolutos con píxeles completamente apagados en paneles OLED. Cero consumo innecesario de energía y resalte fucsia neón.
+                Negros absolutos con píxeles completamente apagados en pantallas Oled. Cero consumo innecesario de energía y resalte fucsia neón.
               </p>
               <div className="pt-3 border-t border-zinc-900 flex items-center justify-between text-xs">
                 <span className="font-semibold text-rose-400">Acentos Salmón Neón</span>

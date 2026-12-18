@@ -1,34 +1,55 @@
-import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from app.auth import get_current_user
 from app.database import get_db
+from app.deps import get_desk_and_membership
 from app.models import (
-    User, HelpDesk, HelpDeskMember, Category, Priority, Ticket, TicketComment,
-    HelpDeskContext, AIFeatureToggle
+    AIFeatureToggle,
+    Category,
+    HelpDesk,
+    HelpDeskContext,
+    HelpDeskMember,
+    Priority,
+    Ticket,
+    TicketComment,
+    User,
 )
 from app.schemas import (
-    HelpDeskContextResponse, HelpDeskContextUpdate,
-    RetrospectiveIngestRequest, RetrospectiveIngestResponse,
-    AIRefineTicketRequest, AIRefineTicketResponse,
-    AIFeatureToggleItem, AIFeatureToggleUpdate, AIFeatureTogglesUpdateRequest,
-    CopilotSuggestionResponse, CopilotDiagnosisResponse, CopilotSummaryResponse
+    AIFeatureToggleItem,
+    AIFeatureTogglesUpdateRequest,
+    AIRefineTicketRequest,
+    AIRefineTicketResponse,
+    CopilotDiagnosisResponse,
+    CopilotReplyRequest,
+    CopilotSuggestionResponse,
+    CopilotSummaryResponse,
+    HelpDeskContextResponse,
+    HelpDeskContextUpdate,
+    RetrospectiveIngestRequest,
+    RetrospectiveIngestResponse,
 )
-from app.auth import get_current_user
+from app.services.ai_service import (
+    LLMInvocationError,
+    generate_llm_completion,
+    get_desk_active_ai_config,
+    parse_json_response,
+)
+from app.utils import utcnow
 
 router = APIRouter(prefix="/desks/{slug}", tags=["AI Context, Memoria Organizacional & Copiloto"])
 
 FEATURE_METADATA = {
     "radicacion_asistida": {
         "label": "Sugerencia en Radicación",
-        "description": "Asiste al usuario deduciendo título óptimo y categoría inicial.",
+        "description": "Asiste al usuario deduciendo título óptimo, categoría y prioridad inicial.",
         "default_requester": True,
         "default_agent": True,
         "default_admin": True,
     },
     "copiloto_respuestas": {
         "label": "Copiloto de Respuestas Técnicas",
-        "description": "Formula propuestas de respuesta empáticas basadas en la memoria del equipo.",
+        "description": "Formula propuestas de respuesta contextualizadas basadas en la memoria del equipo.",
         "default_requester": False,
         "default_agent": True,
         "default_admin": True,
@@ -53,31 +74,9 @@ FEATURE_METADATA = {
         "default_requester": True,
         "default_agent": True,
         "default_admin": True,
-    }
+    },
 }
 
-def get_membership(slug: str, user_id: int, db: Session):
-    desk = db.query(HelpDesk).filter(HelpDesk.slug == slug).first()
-    if not desk:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Mesa de ayuda '{slug}' no encontrada"
-        )
-    member = db.query(HelpDeskMember).filter(
-        HelpDeskMember.help_desk_id == desk.id,
-        HelpDeskMember.user_id == user_id
-    ).first()
-    if not member:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No perteneces a esta mesa de ayuda"
-        )
-    if not member.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Tu cuenta en esta mesa de ayuda ha sido desactivada por el administrador."
-        )
-    return desk, member
 
 def ensure_feature_toggles(desk_id: int, db: Session) -> List[AIFeatureToggle]:
     existing = db.query(AIFeatureToggle).filter(AIFeatureToggle.help_desk_id == desk_id).all()
@@ -92,7 +91,7 @@ def ensure_feature_toggles(desk_id: int, db: Session) -> List[AIFeatureToggle]:
                 role_requester=meta["default_requester"],
                 role_agent=meta["default_agent"],
                 role_admin=meta["default_admin"],
-                is_enabled=True
+                is_enabled=True,
             )
             db.add(t)
             created = True
@@ -100,40 +99,100 @@ def ensure_feature_toggles(desk_id: int, db: Session) -> List[AIFeatureToggle]:
         db.commit()
     return db.query(AIFeatureToggle).filter(AIFeatureToggle.help_desk_id == desk_id).all()
 
-def check_feature_permission(desk: HelpDesk, member: HelpDeskMember, feature_name: str, db: Session):
+
+def is_feature_permitted(desk: HelpDesk, member: HelpDeskMember, feature_name: str, db: Session) -> bool:
     toggles = {t.feature_name: t for t in ensure_feature_toggles(desk.id, db)}
     t = toggles.get(feature_name)
     if not t:
         return True
     if not t.is_enabled:
+        return False
+    if member.role == "requester" and not t.role_requester:
+        return False
+    if member.role == "agent" and not t.role_agent:
+        return False
+    if member.role == "admin" and not t.role_admin:
+        return False
+    return True
+
+
+def require_active_ai_config(desk: HelpDesk, db: Session) -> dict:
+    ai_cfg = get_desk_active_ai_config(desk.id, db)
+    if not ai_cfg:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No hay ninguna API Key configurada en esta mesa de ayuda. Configura una API Key real en la Bóveda BYOK antes de usar funciones de IA.",
+        )
+    if not desk.is_ai_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"La función de IA '{feature_name}' se encuentra deshabilitada globalmente en esta mesa."
+            detail="La asistencia de IA se encuentra pausada/deshabilitada en esta mesa de ayuda.",
         )
-    if member.role == "requester" and not t.role_requester:
-        raise HTTPException(status_code=403, detail="Esta función de IA no está habilitada para solicitantes.")
-    if member.role == "agent" and not t.role_agent:
-        raise HTTPException(status_code=403, detail="Esta función de IA no está habilitada para agentes.")
-    if member.role == "admin" and not t.role_admin:
-        raise HTTPException(status_code=403, detail="Esta función de IA no está habilitada para administradores.")
-    return True
+    return ai_cfg
+
+
+def check_feature_permission(desk: HelpDesk, member: HelpDeskMember, feature_name: str, db: Session) -> dict:
+    toggles = {t.feature_name: t for t in ensure_feature_toggles(desk.id, db)}
+    t = toggles.get(feature_name)
+    if t:
+        if not t.is_enabled:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"La función de IA '{feature_name}' se encuentra deshabilitada globalmente en esta mesa.",
+            )
+        if member.role == "requester" and not t.role_requester:
+            raise HTTPException(status_code=403, detail="Esta función de IA no está habilitada para solicitantes.")
+        if member.role == "agent" and not t.role_agent:
+            raise HTTPException(status_code=403, detail="Esta función de IA no está habilitada para agentes.")
+        if member.role == "admin" and not t.role_admin:
+            raise HTTPException(status_code=403, detail="Esta función de IA no está habilitada para administradores.")
+
+    return require_active_ai_config(desk, db)
+
+
+def _find_similar_resolved_tickets(desk_id: int, ticket: Ticket, db: Session, limit: int = 5) -> List[Ticket]:
+    candidates = (
+        db.query(Ticket)
+        .filter(
+            Ticket.help_desk_id == desk_id,
+            Ticket.ticket_code != ticket.ticket_code,
+            Ticket.status.in_(["resolved", "closed"]),
+        )
+        .order_by(Ticket.resolved_at.desc())
+        .all()
+    )
+    if not candidates:
+        return []
+
+    tokens = {
+        w for w in f"{ticket.title} {ticket.description}".lower().split()
+        if len(w) > 3
+    }
+
+    def score(cand: Ticket) -> tuple[int, int]:
+        same_cat = 1 if (ticket.category_id and cand.category_id == ticket.category_id) else 0
+        cand_words = set(f"{cand.title} {cand.description}".lower().split())
+        overlap = len(tokens & cand_words)
+        return (same_cat, overlap)
+
+    ranked = sorted(candidates, key=score, reverse=True)
+    return ranked[:limit]
+
 
 # --- Context Endpoints ---
 @router.get("/context", response_model=HelpDeskContextResponse)
 def get_desk_context(
     slug: str,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role != "admin":
-        raise HTTPException(status_code=403, detail="Se requiere rol de Administrador para consultar la memoria de la mesa de ayuda")
+    desk, _ = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin"])
     ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
     if not ctx:
         ctx = HelpDeskContext(
             help_desk_id=desk.id,
             content=f"# Memoria y Contexto: {desk.name}\n\nEspacio fundacional inicial.",
-            version=1
+            version=1,
         )
         db.add(ctx)
         db.commit()
@@ -144,19 +203,18 @@ def get_desk_context(
         help_desk_id=ctx.help_desk_id,
         content=ctx.content,
         version=ctx.version,
-        updated_at=ctx.updated_at
+        updated_at=ctx.updated_at,
     )
+
 
 @router.put("/context", response_model=HelpDeskContextResponse)
 def update_desk_context(
     slug: str,
     payload: HelpDeskContextUpdate,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role != "admin":
-        raise HTTPException(status_code=403, detail="Se requiere rol de Administrador para editar la memoria del Help Desk")
+    desk, _ = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin"])
 
     ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
     if not ctx:
@@ -165,7 +223,7 @@ def update_desk_context(
     else:
         ctx.content = payload.content
         ctx.version += 1
-        ctx.updated_at = datetime.datetime.utcnow()
+        ctx.updated_at = utcnow()
 
     db.commit()
     db.refresh(ctx)
@@ -175,73 +233,85 @@ def update_desk_context(
         help_desk_id=ctx.help_desk_id,
         content=ctx.content,
         version=ctx.version,
-        updated_at=ctx.updated_at
+        updated_at=ctx.updated_at,
     )
 
+
 @router.post("/context/ingest", response_model=RetrospectiveIngestResponse)
-def retrospective_ingestion(
+async def retrospective_ingestion(
     slug: str,
     payload: RetrospectiveIngestRequest,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role != "admin":
-        raise HTTPException(status_code=403, detail="Se requiere rol de Administrador para ejecutar la ingesta retrospectiva")
+    desk, _ = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin"])
+    ai_cfg = require_active_ai_config(desk, db)
 
-    tickets = db.query(Ticket).filter(Ticket.help_desk_id == desk.id).all()
+    tickets = db.query(Ticket).filter(Ticket.help_desk_id == desk.id).order_by(Ticket.created_at.desc()).all()
     categories = db.query(Category).filter(Category.help_desk_id == desk.id).all()
-    cat_names = [c.name for c in categories]
+    cat_map = {c.id: c.name for c in categories}
 
     resolved_tickets = [t for t in tickets if t.status in ["resolved", "closed"]]
-    open_tickets = [t for t in tickets if t.status in ["open", "in_progress"]]
-
     guidelines_text = payload.guidelines.strip() if payload.guidelines else "No se especificaron directrices manuales adicionales."
 
-    ticket_summaries = []
-    for t in tickets[:15]:
-        cat = db.query(Category).filter(Category.id == t.category_id).first()
-        ticket_summaries.append(f"- **[{t.ticket_code}] {t.title}** (Cat: {cat.name if cat else 'General'} | Estado: {t.status})")
+    existing_ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
 
-    summary_list = "\n".join(ticket_summaries) if ticket_summaries else "- *No existen tickets previos. Memoria inicializada para aprendizaje dinámico.*"
+    ticket_details = []
+    for t in tickets[:25]:
+        diag_comments = (
+            db.query(TicketComment)
+            .filter(TicketComment.ticket_id == t.id, TicketComment.is_internal == False)
+            .order_by(TicketComment.created_at.desc())
+            .limit(2)
+            .all()
+        )
+        diag_snippet = " | ".join(c.message[:180] for c in diag_comments) if diag_comments else t.description[:150]
+        ticket_details.append(
+            f"- [{t.ticket_code}] {t.title} (Cat: {cat_map.get(t.category_id, 'General')} | Estado: {t.status}): {diag_snippet}"
+        )
 
-    new_content = f"""# Memoria Organizacional & Help Desk Context: {desk.name}
-> **Última Ingesta Retrospectiva:** {datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")} UTC  
-> **Estado de la Mesa:** {'IA Asistida (BYOK)' if desk.is_ai_enabled else 'Operación Manual'}  
-> **Total de Casos Ingeridos:** {len(tickets)} tickets ({len(resolved_tickets)} resueltos, {len(open_tickets)} en curso).
+    system_prompt = (
+        "Eres un arquitecto de conocimiento para mesas de ayuda técnicas. "
+        "Consolida un documento Markdown claro, estructurado y accionable llamado Memoria Organizacional. "
+        "Conserva las directrices manuales del equipo, sintetiza patrones recurrentes y documenta soluciones verificadas."
+    )
+    tickets_section = (
+        f"Tickets registrados ({len(tickets)} total, {len(resolved_tickets)} resueltos):\n" + "\n".join(ticket_details)
+        if ticket_details
+        else "No hay tickets históricos registrados aún; genera la memoria fundacional operativa basada en las directrices y categorías."
+    )
+    user_prompt = (
+        f"Mesa: {desk.name}\n"
+        f"Categorías: {', '.join(cat_map.values()) or 'General'}\n"
+        f"Directrices del administrador:\n{guidelines_text}\n\n"
+        f"Memoria previa:\n{(existing_ctx.content[:1500] if existing_ctx else 'Sin memoria previa.')}\n\n"
+        f"{tickets_section}"
+    )
+    try:
+        new_content = await generate_llm_completion(
+            ai_cfg["provider"],
+            ai_cfg["api_key"],
+            ai_cfg["model_name"],
+            system_prompt,
+            user_prompt,
+            json_mode=False,
+            protocol=ai_cfg["protocol"],
+            base_url=ai_cfg["base_url"],
+        )
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
 
----
+    if not new_content or not new_content.strip():
+        raise HTTPException(status_code=502, detail="El proveedor de IA devolvió una síntesis vacía.")
 
-## 1. Directrices Fundacionales y Políticas
-{guidelines_text}
-
----
-
-## 2. Catálogo Oficial de Categorías Ingeridas
-{", ".join(cat_names) if cat_names else "General"}
-
----
-
-## 3. Síntesis de Patrones e Incidentes Históricos
-A continuación se consolidan los casos analizados durante el proceso de ingesta:
-{summary_list}
-
----
-
-## 4. Guía Operativa para el Copiloto de Soporte
-- Priorizar soluciones con menor tiempo de resolución histórico.
-- Mantener tono profesional y empático hacia los solicitantes.
-- Sugerir categorizaciones precisas según el léxico identificado en incidencias previas.
-"""
-
-    ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
-    if not ctx:
+    if not existing_ctx:
         ctx = HelpDeskContext(help_desk_id=desk.id, content=new_content, version=1)
         db.add(ctx)
     else:
+        ctx = existing_ctx
         ctx.content = new_content
         ctx.version += 1
-        ctx.updated_at = datetime.datetime.utcnow()
+        ctx.updated_at = utcnow()
 
     db.commit()
     db.refresh(ctx)
@@ -251,109 +321,131 @@ A continuación se consolidan los casos analizados durante el proceso de ingesta
         processed_tickets=len(tickets),
         version=ctx.version,
         message=f"Ingesta retrospectiva finalizada con éxito. Se procesaron {len(tickets)} tickets históricos.",
-        context_preview=new_content[:300] + "..."
+        context_preview=new_content[:300] + ("..." if len(new_content) > 300 else ""),
     )
 
+
 @router.post("/ai/refine-ticket", response_model=AIRefineTicketResponse)
-def refine_ticket(
+async def refine_ticket(
     slug: str,
     payload: AIRefineTicketRequest,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    check_feature_permission(desk, member, "radicacion_asistida", db)
+    desk, member = get_desk_and_membership(slug, current_user.id, db)
+    ai_cfg = check_feature_permission(desk, member, "radicacion_asistida", db)
 
     desc = payload.description.strip()
     categories = db.query(Category).filter(Category.help_desk_id == desk.id).all()
     priorities = db.query(Priority).filter(Priority.help_desk_id == desk.id).all()
+    ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
 
-    lower = desc.lower()
-    suggested_cat = None
-    if any(k in lower for k in ["red", "wifi", "internet", "vpn", "conexion"]):
-        suggested_cat = next((c for c in categories if "red" in c.name.lower() or "conect" in c.name.lower()), None)
-    elif any(k in lower for k in ["pantalla", "teclado", "impresora", "equipo", "disco", "ram", "cpu", "hardware"]):
-        suggested_cat = next((c for c in categories if "hard" in c.name.lower() or "equip" in c.name.lower()), None)
-    elif any(k in lower for k in ["password", "contraseña", "acceso", "login", "permiso", "seguridad"]):
-        suggested_cat = next((c for c in categories if "acceso" in c.name.lower() or "segur" in c.name.lower()), None)
-    elif any(k in lower for k in ["error", "software", "programa", "sistema", "licencia", "aplicacion"]):
-        suggested_cat = next((c for c in categories if "soft" in c.name.lower() or "licenc" in c.name.lower()), None)
+    cats_json = [{"id": c.id, "name": c.name, "description": c.description} for c in categories]
+    prios_json = [{"id": p.id, "name": p.name, "level": p.level} for p in priorities]
+    system_prompt = (
+        "Eres un asistente de triaje de mesas de ayuda. "
+        "Devuelve un JSON con las claves exactas: "
+        "'suggested_title' (máximo 90 caracteres, claro y profesional), "
+        "'suggested_category_id' (entero de la lista o null), "
+        "'suggested_priority_id' (entero de la lista o null), "
+        "'analysis' (explicación breve en español de 1-2 oraciones)."
+    )
+    user_prompt = (
+        f"Mesa: {desk.name}\n"
+        f"Contexto organizacional:\n{(ctx.content[:1500] if ctx else '')}\n\n"
+        f"Categorías disponibles: {cats_json}\n"
+        f"Prioridades disponibles: {prios_json}\n\n"
+        f"Descripción del solicitante:\n{desc}"
+    )
+    try:
+        raw = await generate_llm_completion(
+            ai_cfg["provider"],
+            ai_cfg["api_key"],
+            ai_cfg["model_name"],
+            system_prompt,
+            user_prompt,
+            json_mode=True,
+            protocol=ai_cfg["protocol"],
+            base_url=ai_cfg["base_url"],
+        )
+        parsed = parse_json_response(raw)
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Respuesta estructurada inválida del proveedor de IA: {exc}")
 
-    if not suggested_cat and categories:
-        suggested_cat = categories[0]
-
-    suggested_prio = None
-    if any(k in lower for k in ["urgente", "critico", "bloqueado", "parado", "emergencia", "servidor caido"]):
-        suggested_prio = next((p for p in priorities if p.level >= 3), None)
-    elif any(k in lower for k in ["lento", "falla", "revision", "problema"]):
-        suggested_prio = next((p for p in priorities if p.level == 2), None)
-    else:
-        suggested_prio = next((p for p in priorities if p.level == 1), None)
-
-    if not suggested_prio and priorities:
-        suggested_prio = priorities[0]
-
-    words = desc.split()
-    first_phrase = " ".join(words[:8])
-    refined_title = f"Incidencia: {first_phrase.capitalize()}" if len(first_phrase) > 5 else "Solicitud Técnica de Soporte"
-
-    analysis = f"Análisis completado en base al Help Desk Context. Categoría inferida: '{suggested_cat.name if suggested_cat else 'General'}' con SLA de {suggested_prio.sla_resolution_hours if suggested_prio else 24}h."
-
+    valid_cat_ids = {c.id for c in categories}
+    valid_prio_ids = {p.id for p in priorities}
+    cat_id = parsed.get("suggested_category_id")
+    prio_id = parsed.get("suggested_priority_id")
     return AIRefineTicketResponse(
-        suggested_title=refined_title,
-        suggested_category_id=suggested_cat.id if suggested_cat else None,
-        suggested_priority_id=suggested_prio.id if suggested_prio else None,
-        analysis=analysis
+        suggested_title=str(parsed.get("suggested_title") or "Solicitud Técnica de Soporte")[:180],
+        suggested_category_id=cat_id if cat_id in valid_cat_ids else (categories[0].id if categories else None),
+        suggested_priority_id=prio_id if prio_id in valid_prio_ids else (priorities[0].id if priorities else None),
+        analysis=str(parsed.get("analysis") or f"Análisis generado con {ai_cfg['model_name']}."),
     )
 
-# --- Sprint 3: Governance & AI Feature Toggles Endpoints ---
+
+# --- Governance & AI Feature Toggles Endpoints ---
 @router.get("/ai/toggles", response_model=List[AIFeatureToggleItem])
 def get_desk_ai_toggles(
     slug: str,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role != "admin":
-        raise HTTPException(status_code=403, detail="Se requiere rol de Administrador para ver la matriz de gobierno de IA")
+    desk, _ = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin"])
     toggles = ensure_feature_toggles(desk.id, db)
 
     result = []
     for t in toggles:
-        meta = FEATURE_METADATA.get(t.feature_name, {
-            "label": t.feature_name.replace("_", " ").title(),
-            "description": "Configuración de IA para este módulo."
-        })
-        result.append(AIFeatureToggleItem(
-            id=t.id,
-            help_desk_id=t.help_desk_id,
-            feature_name=t.feature_name,
-            feature_label=meta["label"],
-            description=meta["description"],
-            role_requester=t.role_requester,
-            role_agent=t.role_agent,
-            role_admin=t.role_admin,
-            is_enabled=t.is_enabled
-        ))
+        meta = FEATURE_METADATA.get(
+            t.feature_name,
+            {
+                "label": t.feature_name.replace("_", " ").title(),
+                "description": "Configuración de IA para este módulo.",
+            },
+        )
+        result.append(
+            AIFeatureToggleItem(
+                id=t.id,
+                help_desk_id=t.help_desk_id,
+                feature_name=t.feature_name,
+                feature_label=meta["label"],
+                description=meta["description"],
+                role_requester=t.role_requester,
+                role_agent=t.role_agent,
+                role_admin=t.role_admin,
+                is_enabled=t.is_enabled,
+            )
+        )
     return result
+
 
 @router.put("/ai/toggles", response_model=List[AIFeatureToggleItem])
 def update_desk_ai_toggles(
     slug: str,
     payload: AIFeatureTogglesUpdateRequest,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role != "admin":
-        raise HTTPException(status_code=403, detail="Se requiere rol de Administrador para modificar la matriz de gobierno de IA")
+    desk, _ = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin"])
+
+    if any(u.is_enabled is True for u in payload.toggles) and not get_desk_active_ai_config(desk.id, db):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes activar módulos de IA sin tener una API Key configurada en la Bóveda BYOK de esta mesa.",
+        )
 
     ensure_feature_toggles(desk.id, db)
     for update in payload.toggles:
-        toggle = db.query(AIFeatureToggle).filter(
-            AIFeatureToggle.help_desk_id == desk.id,
-            AIFeatureToggle.feature_name == update.feature_name
-        ).first()
+        toggle = (
+            db.query(AIFeatureToggle)
+            .filter(
+                AIFeatureToggle.help_desk_id == desk.id,
+                AIFeatureToggle.feature_name == update.feature_name,
+            )
+            .first()
+        )
         if toggle:
             if update.is_enabled is not None:
                 toggle.is_enabled = update.is_enabled
@@ -367,18 +459,18 @@ def update_desk_ai_toggles(
     db.commit()
     return get_desk_ai_toggles(slug, current_user, db)
 
-# --- Sprint 3: Copilot Endpoints ---
+
+# --- Copilot Endpoints ---
 @router.post("/tickets/{ticket_code}/copilot/suggest-reply", response_model=CopilotSuggestionResponse)
-def copilot_suggest_reply(
+async def copilot_suggest_reply(
     slug: str,
     ticket_code: str,
+    body: Optional[CopilotReplyRequest] = None,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role not in ["admin", "agent"]:
-        raise HTTPException(status_code=403, detail="El copiloto de respuestas está reservado para el personal de soporte y administración")
-    check_feature_permission(desk, member, "copiloto_respuestas", db)
+    desk, member = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin", "agent"])
+    ai_cfg = check_feature_permission(desk, member, "copiloto_respuestas", db)
 
     ticket = db.query(Ticket).filter(Ticket.help_desk_id == desk.id, Ticket.ticket_code == ticket_code).first()
     if not ticket:
@@ -387,127 +479,184 @@ def copilot_suggest_reply(
     requester = db.query(User).filter(User.id == ticket.requester_id).first()
     category = db.query(Category).filter(Category.id == ticket.category_id).first()
     ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
+    comments = (
+        db.query(TicketComment)
+        .filter(TicketComment.ticket_id == ticket.id)
+        .order_by(TicketComment.created_at.asc())
+        .all()
+    )
 
     requester_name = requester.full_name if requester else "Estimado usuario"
-    combined = (ticket.title + " " + ticket.description).lower()
+    tone = body.tone if body and body.tone else "empathetic"
 
-    if any(k in combined for k in ["red", "wifi", "conexion", "internet", "dns", "vpn"]):
-        steps = (
-            "1. Validar si el adaptador de red se encuentra en estado habilitado.\n"
-            "2. Ejecutar la renovación de dirección IP y limpieza de caché DNS.\n"
-            "3. Verificar credenciales del portal cautivo institucional."
-        )
-        diagnosis_hint = "incidencia de conectividad o asignación de red local"
-    elif any(k in combined for k in ["password", "clave", "contraseña", "bloqueo", "login", "acceso"]):
-        steps = (
-            "1. Hemos verificado el estado de tu cuenta institucional.\n"
-            "2. Se ha emitido un enlace de restablecimiento seguro a tu correo verificado.\n"
-            "3. Por favor ingresa una nueva clave con al menos 8 caracteres y caracteres especiales."
-        )
-        diagnosis_hint = "solicitud de desbloqueo o restablecimiento de credenciales"
-    elif any(k in combined for k in ["hardware", "pantalla", "impresora", "teclado", "mouse", "equipo"]):
-        steps = (
-            "1. Comprobar la conexión física del cableado y puerto USB/HDMI correspondiente.\n"
-            "2. Se ha agendado la inspección presencial del equipo de servicio técnico.\n"
-            "3. Te solicitamos tener disponible el número de placa o serial del dispositivo."
-        )
-        diagnosis_hint = "revisión física de periférico o hardware institucional"
-    else:
-        steps = (
-            "1. Hemos revisado la descripción del caso reportado.\n"
-            "2. Aplicamos la verificación según las políticas estándar de la mesa de ayuda.\n"
-            "3. Por favor confírmanos si el inconveniente persiste o si requieres asistencia remota."
-        )
-        diagnosis_hint = "requerimiento general de servicio técnico"
+    thread_lines = []
+    for c in comments[-10:]:
+        author = db.query(User).filter(User.id == c.user_id).first()
+        tag = "[INTERNO]" if c.is_internal else "[PÚBLICO]"
+        thread_lines.append(f"{tag} {author.full_name if author else 'Usuario'}: {c.message}")
+    tone_desc = {
+        "empathetic": "cálido, empático y claro para el usuario final",
+        "technical": "técnico, preciso y directo con pasos verificables",
+        "concise": "breve, ejecutivo y directo al grano",
+    }.get(tone, "empático y profesional")
 
-    suggested_reply = (
-        f"Hola {requester_name},\n\n"
-        f"Gracias por comunicarte con la mesa de ayuda de {desk.name}. Hemos analizado tu caso '{ticket.title}' "
-        f"identificado como {diagnosis_hint}.\n\n"
-        f"Te recomendamos seguir los siguientes pasos iniciales:\n{steps}\n\n"
-        f"Quedamos atentos a tus comentarios para proceder con la verificación final o coordinar soporte adicional."
+    system_prompt = (
+        f"Eres el copiloto de soporte técnico de '{desk.name}'. "
+        f"Redacta una propuesta de respuesta pública en español con tono {tone_desc}. "
+        "Básate en la memoria organizacional provista y en el hilo del ticket. No inventes credenciales ni URLs."
     )
+    user_prompt = (
+        f"Solicitante: {requester_name}\n"
+        f"Ticket [{ticket.ticket_code}] - {ticket.title} (Categoría: {category.name if category else 'General'})\n"
+        f"Descripción:\n{ticket.description}\n\n"
+        f"Hilo de conversación:\n{chr(10).join(thread_lines) or 'Sin respuestas previas.'}\n\n"
+        f"Memoria Organizacional:\n{(ctx.content[:2200] if ctx else '')}"
+    )
+    try:
+        reply_text = await generate_llm_completion(
+            ai_cfg["provider"],
+            ai_cfg["api_key"],
+            ai_cfg["model_name"],
+            system_prompt,
+            user_prompt,
+            json_mode=False,
+            protocol=ai_cfg["protocol"],
+            base_url=ai_cfg["base_url"],
+        )
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
 
-    explanation = f"Propuesta generada mediante el Copiloto de Soporte, respaldada en las directrices de la categoría {category.name if category else 'General'} y la memoria de soporte del equipo (versión {ctx.version if ctx else 1})."
+    if not reply_text or not reply_text.strip():
+        raise HTTPException(status_code=502, detail="El proveedor de IA devolvió una respuesta vacía.")
 
     return CopilotSuggestionResponse(
-        suggested_reply=suggested_reply,
-        explanation=explanation,
-        source=f"Help Desk Context v{ctx.version if ctx else 1}"
+        suggested_reply=reply_text,
+        explanation=f"Generado en vivo con {ai_cfg['provider'].upper()} ({ai_cfg['model_name']}) usando la memoria v{ctx.version if ctx else 1}.",
+        source=f"{ai_cfg['provider'].upper()} • {ai_cfg['model_name']} (Context v{ctx.version if ctx else 1})",
     )
+
 
 @router.post("/tickets/{ticket_code}/copilot/diagnose", response_model=CopilotDiagnosisResponse)
-def copilot_diagnose(
+async def copilot_diagnose(
     slug: str,
     ticket_code: str,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    if member.role not in ["admin", "agent"]:
-        raise HTTPException(status_code=403, detail="El diagnóstico de incidencias está reservado para el personal de soporte y administración")
-    check_feature_permission(desk, member, "diagnostico_casos", db)
+    desk, member = get_desk_and_membership(slug, current_user.id, db, required_roles=["admin", "agent"])
+    ai_cfg = check_feature_permission(desk, member, "diagnostico_casos", db)
 
     ticket = db.query(Ticket).filter(Ticket.help_desk_id == desk.id, Ticket.ticket_code == ticket_code).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket no encontrado")
 
-    history = db.query(Ticket).filter(
-        Ticket.help_desk_id == desk.id,
-        Ticket.ticket_code != ticket_code,
-        Ticket.status.in_(["resolved", "closed"])
-    ).limit(5).all()
+    priority = db.query(Priority).filter(Priority.id == ticket.priority_id).first() if ticket.priority_id else None
+    sla_hours = priority.sla_resolution_hours if priority else 24
 
+    history = _find_similar_resolved_tickets(desk.id, ticket, db, limit=5)
     similar_cases = [f"[{t.ticket_code}] {t.title}" for t in history] if history else ["Sin incidencias históricas similares cerradas aún"]
 
-    diagnosis = (
-        f"Evaluación técnica para [{ticket.ticket_code}]: Se detecta probabilidad media-alta de inconsistencia "
-        f"en configuración de servicio local. El ticket cuenta con prioridad calculada bajo SLA de {ticket.priority_id or 24} horas."
+    ctx = db.query(HelpDeskContext).filter(HelpDeskContext.help_desk_id == desk.id).first()
+    system_prompt = (
+        "Eres un especialista senior de diagnóstico de causa raíz en TI. "
+        "Responde en JSON con las claves exactas: "
+        "'diagnosis' (párrafo técnico claro en español), "
+        "'recommended_steps' (lista de 3 a 5 pasos concretos en español), "
+        "'similar_cases' (lista de strings usando los códigos relevantes provistos)."
     )
+    user_prompt = (
+        f"Ticket [{ticket.ticket_code}] - {ticket.title} (SLA resolución: {sla_hours}h)\n"
+        f"Descripción:\n{ticket.description}\n\n"
+        f"Casos resueltos similares en esta mesa:\n{chr(10).join(similar_cases)}\n\n"
+        f"Memoria Organizacional:\n{(ctx.content[:2000] if ctx else '')}"
+    )
+    try:
+        raw = await generate_llm_completion(
+            ai_cfg["provider"],
+            ai_cfg["api_key"],
+            ai_cfg["model_name"],
+            system_prompt,
+            user_prompt,
+            json_mode=True,
+            protocol=ai_cfg["protocol"],
+            base_url=ai_cfg["base_url"],
+        )
+        parsed = parse_json_response(raw)
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Respuesta estructurada inválida del proveedor de IA: {exc}")
 
-    recommended_steps = [
-        "Confirmar la reproducibilidad del fallo en ambiente cliente.",
-        "Revisar registros de eventos del sistema o mensajes de error reportados.",
-        "Aplicar procedimiento de solución estandarizado y verificar resolución con el solicitante.",
-        "Documentar el diagnóstico final antes de cerrar el caso para enriquecer la memoria viva."
-    ]
-
+    steps_list = parsed.get("recommended_steps") or []
+    sim_list = parsed.get("similar_cases") or similar_cases
     return CopilotDiagnosisResponse(
-        diagnosis=diagnosis,
-        recommended_steps=recommended_steps,
-        similar_cases=similar_cases
+        diagnosis=str(parsed.get("diagnosis") or "Diagnóstico técnico generado."),
+        recommended_steps=[str(s) for s in steps_list] or ["Verificar causa raíz con el solicitante."],
+        similar_cases=[str(s) for s in sim_list],
     )
+
 
 @router.post("/tickets/{ticket_code}/copilot/summary", response_model=CopilotSummaryResponse)
-def copilot_summary(
+async def copilot_summary(
     slug: str,
     ticket_code: str,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    desk, member = get_membership(slug, current_user.id, db)
-    check_feature_permission(desk, member, "resumen_ejecutivo", db)
-
+    desk, member = get_desk_and_membership(slug, current_user.id, db)
     ticket = db.query(Ticket).filter(Ticket.help_desk_id == desk.id, Ticket.ticket_code == ticket_code).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket no encontrado")
 
-    comments = db.query(TicketComment).filter(TicketComment.ticket_id == ticket.id).order_by(TicketComment.created_at.asc()).all()
+    # Prevent IDOR: requesters can only summarize their own tickets
+    if member.role == "requester" and ticket.requester_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permiso para resumir un caso ajeno",
+        )
+
+    ai_cfg = check_feature_permission(desk, member, "resumen_ejecutivo", db)
+
+    comments_q = db.query(TicketComment).filter(TicketComment.ticket_id == ticket.id)
+    if member.role == "requester":
+        comments_q = comments_q.filter(TicketComment.is_internal == False)
+    comments = comments_q.order_by(TicketComment.created_at.asc()).all()
+
     requester = db.query(User).filter(User.id == ticket.requester_id).first()
 
-    summary_text = (
-        f"Caso radicado por {requester.full_name if requester else 'Solicitante'} con estado actual '{ticket.status}'. "
-        f"Se registran {len(comments)} interacciones en el hilo cronológico de soporte."
+    thread_lines = []
+    for c in comments:
+        author = db.query(User).filter(User.id == c.user_id).first()
+        thread_lines.append(f"- {author.full_name if author else 'Usuario'}: {c.message}")
+    system_prompt = (
+        "Eres un asistente ejecutivo de soporte. Resume el caso y su hilo en JSON con las claves exactas: "
+        "'summary' (resumen claro de 2-3 frases en español) y 'key_points' (lista de 3 a 5 viñetas clave)."
     )
+    user_prompt = (
+        f"Ticket [{ticket.ticket_code}] {ticket.title} (Estado: {ticket.status})\n"
+        f"Solicitante: {requester.full_name if requester else 'Usuario'}\n"
+        f"Descripción: {ticket.description}\n\n"
+        f"Comentarios ({len(comments)}):\n{chr(10).join(thread_lines) or 'Sin comentarios.'}"
+    )
+    try:
+        raw = await generate_llm_completion(
+            ai_cfg["provider"],
+            ai_cfg["api_key"],
+            ai_cfg["model_name"],
+            system_prompt,
+            user_prompt,
+            json_mode=True,
+            protocol=ai_cfg["protocol"],
+            base_url=ai_cfg["base_url"],
+        )
+        parsed = parse_json_response(raw)
+    except LLMInvocationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Respuesta estructurada inválida del proveedor de IA: {exc}")
 
-    key_points = [
-        f"Problema Principal: {ticket.title}",
-        f"Detalle: {ticket.description[:120]}..." if len(ticket.description) > 120 else f"Detalle: {ticket.description}",
-        f"Interacciones registradas: {len(comments)} respuestas del equipo técnico y solicitante.",
-        f"Estado de SLA: Abierto el {ticket.created_at.strftime('%d/%m/%Y')}."
-    ]
-
+    pts = parsed.get("key_points") or []
     return CopilotSummaryResponse(
-        summary=summary_text,
-        key_points=key_points
+        summary=str(parsed.get("summary") or "Resumen ejecutivo generado."),
+        key_points=[str(p) for p in pts] or [f"Problema Principal: {ticket.title}"],
     )

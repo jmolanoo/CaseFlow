@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { X, Sparkles, CheckCircle2, ArrowRight, AlertCircle } from 'lucide-react';
 import { api, RetrospectiveIngestResult } from '../api';
+import { ModalWrapper } from './ModalWrapper';
 
 interface RetrospectiveIngestionModalProps {
   slug: string;
@@ -48,20 +48,7 @@ export const RetrospectiveIngestionModal: React.FC<RetrospectiveIngestionModalPr
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
-    >
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
-        className="relative w-full max-w-lg rounded-3xl border border-hairline bg-surface p-7 shadow-2xl transition-all"
-      >
+    <ModalWrapper onClose={onClose} maxWidthClass="max-w-lg" className="p-7" ariaLabel="Ingesta y Síntesis">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-hairline">
           <div className="flex items-center gap-2.5">
@@ -181,7 +168,6 @@ export const RetrospectiveIngestionModal: React.FC<RetrospectiveIngestionModalPr
             </div>
           </div>
         )}
-      </motion.div>
-    </motion.div>
+    </ModalWrapper>
   );
 };

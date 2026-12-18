@@ -1,6 +1,31 @@
-import pytest
+import json
+from unittest.mock import AsyncMock, patch
+from app.schemas import ModelOption
+
 
 def test_create_and_list_tickets(client, auth_headers):
+    # 0. Connect Global AI key (mocked provider probe) so desk AI can classify priority
+    with patch(
+        "app.routers.ai_vault.discover_ai_provider_and_models",
+        new=AsyncMock(
+            return_value=(
+                True,
+                "openai",
+                "OpenAI",
+                "openai_compat",
+                "https://api.openai.com/v1",
+                20.0,
+                "OK",
+                [ModelOption(id="gpt-4o-mini", name="GPT-4o Mini", description="OpenAI")],
+            )
+        ),
+    ):
+        assert client.post(
+            "/api/ai/vault/connect",
+            json={"provider": "openai", "api_key": "sk-proj-MockKeyForTickets123", "model_name": "gpt-4o-mini"},
+            headers=auth_headers,
+        ).status_code == 200
+
     # 1. Create a Help Desk via wizard
     desk_payload = {
         "name": "Soporte TI Facultad",
@@ -9,10 +34,10 @@ def test_create_and_list_tickets(client, auth_headers):
         "enable_ai": True,
         "categories": [
             {"name": "Hardware", "color": "#f43f5e", "icon": "Cpu"},
-            {"name": "Redes", "color": "#10b981", "icon": "Wifi"}
+            {"name": "Redes", "color": "#71717a", "icon": "Wifi"}
         ],
         "priorities": [
-            {"name": "Baja", "level": 1, "color": "#10b981", "sla_response_hours": 24, "sla_resolution_hours": 72},
+            {"name": "Baja", "level": 1, "color": "#71717a", "sla_response_hours": 24, "sla_resolution_hours": 72},
             {"name": "Urgente", "level": 4, "color": "#f43f5e", "sla_response_hours": 1, "sla_resolution_hours": 4}
         ]
     }
@@ -38,15 +63,20 @@ def test_create_and_list_tickets(client, auth_headers):
     assert t1_data["priority_name"] == "Urgente"
     assert t1_data["sla_resolution_hours"] == 4
 
-    # 3. Create Ticket 2 (default category and priority)
+    # 3. Create Ticket 2 (priority assigned via real LLM call, not keyword heuristics)
     t2_payload = {
         "title": "Sin acceso a red wifi",
         "description": "No conecta al SSID institucional desde la oficina 204."
     }
-    t2_res = client.post("/api/desks/ti-facultad-tickets/tickets", json=t2_payload, headers=auth_headers)
+    with patch(
+        "app.routers.tickets.generate_llm_completion",
+        new=AsyncMock(return_value=json.dumps({"priority_id": prio_id})),
+    ):
+        t2_res = client.post("/api/desks/ti-facultad-tickets/tickets", json=t2_payload, headers=auth_headers)
     assert t2_res.status_code == 201
     t2_data = t2_res.json()
     assert t2_data["status"] == "open"
+    assert t2_data["priority_id"] == prio_id
 
     # 4. List Tickets
     list_res = client.get("/api/desks/ti-facultad-tickets/tickets", headers=auth_headers)
@@ -120,10 +150,10 @@ def test_update_ticket_priority_and_unassigned_flow(client, auth_headers):
     low_prio_id = desk_data["priorities"][0]["id"]
     crit_prio_id = desk_data["priorities"][1]["id"]
 
-    # 2. Requester creates ticket without priority
+    # 2. Requester creates ticket without priority (even with urgent keywords, no heuristic runs)
     ticket_payload = {
-        "title": "Problema con impresora central",
-        "description": "Atasco de papel recurrente en la bandeja 2",
+        "title": "URGENTE Servidor caído crítico",
+        "description": "Falla crítica bloqueante de emergencia",
     }
     t_res = client.post("/api/desks/mesa-manual-soporte/tickets", json=ticket_payload, headers=auth_headers)
     assert t_res.status_code == 201

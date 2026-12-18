@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.database import engine, Base, init_db
-from app.routers import auth, ai_vault, help_desks, tickets, ai_context
+from app.database import init_db
+from app.routers import ai_context, ai_vault, auth, help_desks, notifications, tickets
+from app.utils import utcnow
 
-# Initialize tables & migrations
 init_db()
 
 app = FastAPI(
@@ -16,21 +16,22 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
 )
 
-# CORS configuration
+allowed_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Include Routers
 app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(ai_vault.router, prefix=settings.API_V1_STR)
 app.include_router(help_desks.router, prefix=settings.API_V1_STR)
 app.include_router(tickets.router, prefix=settings.API_V1_STR)
 app.include_router(ai_context.router, prefix=settings.API_V1_STR)
+app.include_router(notifications.router, prefix=settings.API_V1_STR)
+
 
 @app.get("/")
 def root():
@@ -39,14 +40,15 @@ def root():
         "version": settings.VERSION,
         "status": "operational",
         "docs": "/api/docs",
-        "byok_supported": ["gemini", "openai", "claude"]
+        "byok_supported": ["gemini", "openai", "claude"],
     }
+
 
 @app.get("/api/health")
 def health_check():
     return {
         "status": "ok",
-        "timestamp": "2026-11-03T17:05:00Z",
+        "timestamp": utcnow().isoformat() + "Z",
         "service": "CaseFlow REST Engine",
-        "version": "1.0.0"
+        "version": settings.VERSION,
     }

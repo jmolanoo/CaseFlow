@@ -8,7 +8,7 @@ def test_members_and_custom_invitations_flow(client, auth_headers, test_user, db
         "name": "Mesa de Operaciones Global",
         "slug": "mesa-operaciones",
         "description": "Atención corporativa multitenant",
-        "enable_ai": True,
+        "enable_ai": False,
         "categories": [],
         "priorities": []
     }

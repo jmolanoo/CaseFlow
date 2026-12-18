@@ -44,7 +44,7 @@
     --secondary-border: #ffffff;
   }
 
-  html.amoled {
+  html.oled {
     --bg-canvas: #000000;
     --bg-surface: #0a0a0c;
     --bg-surface-elevated: #141416;
@@ -57,7 +57,7 @@
     --accent-subtle: rgba(244, 63, 94, 0.14);
     --accent-border: rgba(244, 63, 94, 0.32);
 
-    /* Secondary Duo-Tone: Blanco en modo amoled */
+    /* Secondary Duo-Tone: Blanco en modo oled */
     --secondary-bg: #ffffff;
     --secondary-text: #000000;
     --secondary-hover: #f4f4f5;
@@ -67,7 +67,7 @@
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: 'Google Sans', 'Product Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.011em;
@@ -174,7 +174,7 @@
     transform: scale(0.97);
   }
 
-  /* Buttons: Secondary (Black in Light, White in Dark/AMOLED) - Strict Pill Shape */
+  /* Buttons: Secondary (Black in Light, White in Dark/Oled) - Strict Pill Shape */
   .craft-btn-secondary {
     background-color: var(--secondary-bg);
     color: var(--secondary-text);

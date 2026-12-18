@@ -40,16 +40,16 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ currentTheme, onTh
 
       <button
         type="button"
-        onClick={() => onThemeChange('amoled')}
+        onClick={() => onThemeChange('oled')}
         className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 ${
-          currentTheme === 'amoled'
+          currentTheme === 'oled'
             ? 'bg-black text-rose-400 border border-rose-500/40 shadow-xs'
             : 'text-secondary hover:text-rose-400'
         }`}
-        title="Modo Oscuro AMOLED (#000000)"
+        title="Modo Oscuro Oled (#000000)"
       >
         <CircleDot className="w-3.5 h-3.5 text-rose-500" />
-        <span className="hidden sm:inline text-xs">AMOLED</span>
+        <span className="hidden sm:inline text-xs">Oled</span>
       </button>
     </div>
   );

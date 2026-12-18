@@ -1,15 +1,17 @@
+import tempfile
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.config import settings
 from app.database import Base, get_db
 from app.main import app
 from app.models import User
 from app.auth import get_password_hash, create_access_token
+from app.rate_limit import clear_rate_limits
 
-# In-memory SQLite for testing
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 
 engine = create_engine(
@@ -17,10 +19,23 @@ engine = create_engine(
     connect_args={"check_same_thread": False},
     poolclass=StaticPool,
 )
+
+
+@event.listens_for(engine, "connect")
+def _enable_fk(dbapi_conn, _):
+    cur = dbapi_conn.cursor()
+    cur.execute("PRAGMA foreign_keys=ON")
+    cur.close()
+
+
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+
 @pytest.fixture(scope="function")
-def db_session():
+def db_session(tmp_path):
+    settings.RATE_LIMIT_ENABLED = False
+    settings.UPLOAD_DIR = str(tmp_path / "uploads")
+    clear_rate_limits()
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
     try:
@@ -28,6 +43,7 @@ def db_session():
     finally:
         db.close()
         Base.metadata.drop_all(bind=engine)
+
 
 @pytest.fixture(scope="function")
 def client(db_session):
@@ -42,6 +58,7 @@ def client(db_session):
         yield test_client
     app.dependency_overrides.clear()
 
+
 @pytest.fixture(scope="function")
 def test_user(db_session) -> User:
     user = User(
@@ -53,6 +70,7 @@ def test_user(db_session) -> User:
     db_session.commit()
     db_session.refresh(user)
     return user
+
 
 @pytest.fixture(scope="function")
 def auth_headers(test_user) -> dict:

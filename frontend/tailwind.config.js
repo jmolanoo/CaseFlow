@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -37,11 +39,15 @@ export default {
         strong: 'var(--border-strong)',
       },
       fontFamily: {
-        sans: ["'Google Sans'", "'Product Sans'", "'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],
         cursive: ["'Alex Brush'", "'Playfair Display'", "cursive", "serif"],
-        mono: ["'Google Sans'", "'Product Sans'", "sans-serif"],
+        mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
     },
   },
-  plugins: [],
-}
+  plugins: [
+    plugin(({ addVariant }) => {
+      addVariant('oled', 'html.oled &');
+    }),
+  ],
+};

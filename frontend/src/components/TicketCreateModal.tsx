@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { X, Sparkles, Check, ArrowRight, AlertCircle } from 'lucide-react';
 import { api, Category, TicketItem } from '../api';
+import { ModalWrapper } from './ModalWrapper';
 
 interface TicketCreateModalProps {
   slug: string;
@@ -30,6 +30,10 @@ export const TicketCreateModal: React.FC<TicketCreateModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const handleRefineWithAI = async () => {
+    if (!isAIEnabled) {
+      setError('La asistencia de IA no está disponible porque esta mesa no tiene una API Key configurada en la Bóveda BYOK.');
+      return;
+    }
     if (!description.trim() || description.length < 5) {
       setError('Describe brevemente lo ocurrido antes de solicitar asistencia.');
       return;
@@ -75,20 +79,7 @@ export const TicketCreateModal: React.FC<TicketCreateModalProps> = ({
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
-    >
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
-        className="relative w-full max-w-lg rounded-3xl border border-hairline bg-surface p-7 shadow-2xl transition-all"
-      >
+    <ModalWrapper onClose={onClose} maxWidthClass="max-w-lg" className="p-7" ariaLabel="Nuevo Caso de Soporte">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-hairline">
           <div>
@@ -122,17 +113,15 @@ export const TicketCreateModal: React.FC<TicketCreateModalProps> = ({
               <label className="text-xs font-semibold text-secondary">
                 Descripción del Problema o Solicitud
               </label>
-              {isAIEnabled && (
-                <button
-                  type="button"
-                  disabled={refining}
-                  onClick={handleRefineWithAI}
-                  className="text-xs text-rose-500 hover:text-rose-600 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {refining ? 'Analizando caso...' : 'Asistencia Inteligente'}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={refining}
+                onClick={handleRefineWithAI}
+                className="text-xs text-rose-500 hover:text-rose-600 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {refining ? 'Analizando caso...' : 'Asistencia Inteligente'}
+              </button>
             </div>
             <textarea
               required
@@ -214,7 +203,6 @@ export const TicketCreateModal: React.FC<TicketCreateModalProps> = ({
             </button>
           </div>
         </form>
-      </motion.div>
-    </motion.div>
+    </ModalWrapper>
   );
 };

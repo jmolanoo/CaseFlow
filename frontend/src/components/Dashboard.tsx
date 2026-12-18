@@ -1,86 +1,89 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { 
-  Plus, Layers, ArrowUpRight, 
-  Link2, Users, Ticket, CheckCircle2, TrendingUp,
-  ShieldCheck, Clock, BarChart3
+import {
+  ArrowUpRight,
+  BarChart3,
+  Bot,
+  Key,
+  Layers,
+  Link2,
+  Plus,
+  ShieldCheck,
+  Star,
+  Ticket,
+  TrendingUp,
+  Users,
+  X,
 } from 'lucide-react';
-import { api, User, HelpDeskListItem } from '../api';
+import { api, AIStatus, HelpDeskListItem, OverviewMetrics, User } from '../api';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { JoinDeskModal } from './JoinDeskModal';
+import { ModalWrapper } from './ModalWrapper';
+import { UniversalBYOKPanel } from './UniversalBYOKPanel';
+import { useToast } from './ToastContext';
 
 interface DashboardProps {
   user: User;
   onSelectDesk: (desk: HelpDeskListItem) => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({
-  user,
-  onSelectDesk,
-}) => {
+export const Dashboard: React.FC<DashboardProps> = ({ user, onSelectDesk }) => {
+  const { showToast } = useToast();
+
   const [helpDesks, setHelpDesks] = useState<HelpDeskListItem[]>([]);
+  const [overview, setOverview] = useState<OverviewMetrics | null>(null);
+  const [globalAI, setGlobalAI] = useState<AIStatus | null>(null);
   const [loadingDesks, setLoadingDesks] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
+  const [showGlobalAIModal, setShowGlobalAIModal] = useState(false);
   const [joinCodeParam, setJoinCodeParam] = useState('');
-  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
-  const fetchDesks = async () => {
+  const fetchAll = async () => {
     setLoadingDesks(true);
     try {
-      const data = await api.getMyHelpDesks();
-      setHelpDesks(data);
-    } catch (err) {
-      console.error(err);
+      const [desksData, metricsData, aiData] = await Promise.all([
+        api.getMyHelpDesks(),
+        api.getOverviewMetrics(),
+        api.getAIStatus().catch(() => null),
+      ]);
+      setHelpDesks(desksData);
+      setOverview(metricsData);
+      setGlobalAI(aiData);
+    } catch (err: any) {
+      showToast(err.message || 'Error al cargar el panel', 'error');
     } finally {
       setLoadingDesks(false);
     }
   };
 
   useEffect(() => {
-    fetchDesks();
+    fetchAll();
 
-    // Check if URL has ?join=code parameter
-    const urlParams = new URLSearchParams(window.location.search);
-    const joinCode = urlParams.get('join');
+    const params = new URLSearchParams(window.location.search);
+    const joinCode = params.get('join') || sessionStorage.getItem('caseflow_pending_join');
     if (joinCode) {
+      sessionStorage.removeItem('caseflow_pending_join');
       setJoinCodeParam(joinCode);
       setShowJoinModal(true);
+      if (params.has('join')) {
+        window.history.replaceState({}, '', '/dashboard');
+      }
     }
   }, []);
 
-  const totalTickets = helpDesks.reduce((acc, d) => acc + d.tickets_count, 0);
+  const totalTickets = overview ? overview.total_tickets : helpDesks.reduce((acc, d) => acc + d.tickets_count, 0);
   const totalMembers = helpDesks.reduce((acc, d) => acc + d.members_count, 0);
   const aiDesksCount = helpDesks.filter((d) => d.is_ai_active).length;
-  const avgSla = helpDesks.length > 0 
-    ? (helpDesks.reduce((acc, d) => acc + d.sla_compliance_rate, 0) / helpDesks.length).toFixed(1)
-    : '99.2';
+  const avgSla = overview ? overview.sla_compliance_rate.toFixed(1) : '100.0';
 
-  // Sample weekly metrics for interactive SVG visualization
-  const weeklyTrend = [
-    { day: 'Lun', received: 18, resolved: 17 },
-    { day: 'Mar', received: 24, resolved: 23 },
-    { day: 'Mié', received: 32, resolved: 30 },
-    { day: 'Jue', received: 28, resolved: 29 },
-    { day: 'Vie', received: 36, resolved: 35 },
-    { day: 'Sáb', received: 12, resolved: 14 },
-    { day: 'Dom', received: 8, resolved: 9 },
-  ];
-
-  const maxVal = Math.max(...weeklyTrend.map(d => Math.max(d.received, d.resolved)));
+  const weeklyTrend = overview?.weekly_trend || [];
+  const maxVal = Math.max(1, ...weeklyTrend.map((d) => Math.max(d.received, d.resolved)));
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
-      {/* Toast Notification */}
-      {feedbackToast && (
-        <div className="fixed top-20 right-6 z-[90] rounded-full border border-rose-500/30 bg-surface shadow-xl py-3 px-5 flex items-center gap-3 animate-in fade-in duration-200">
-          <CheckCircle2 className="w-4 h-4 text-rose-500 shrink-0" />
-          <span className="text-xs font-semibold text-primary">{feedbackToast}</span>
-        </div>
-      )}
-
       {/* Top Welcome Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-hairline">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-6 border-b border-hairline">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
@@ -95,14 +98,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <button
+            type="button"
+            onClick={() => setShowGlobalAIModal(true)}
+            className="craft-btn-secondary shadow-xs rounded-full"
+          >
+            <Key className="w-4 h-4 text-rose-500" />
+            <span>
+              {globalAI?.is_connected
+                ? `IA Global: ${globalAI.provider_label || globalAI.provider}`
+                : 'Configurar IA Global'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
               setJoinCodeParam('');
               setShowJoinModal(true);
             }}
-            className="craft-btn-secondary flex-1 sm:flex-initial shadow-xs rounded-full"
+            className="craft-btn-secondary shadow-xs rounded-full"
           >
             <Link2 className="w-4 h-4 text-rose-500" />
             Unirme a una Mesa
@@ -111,7 +127,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <button
             type="button"
             onClick={() => setShowWizard(true)}
-            className="craft-btn-primary flex-1 sm:flex-initial shadow-sm rounded-full"
+            className="craft-btn-primary shadow-sm rounded-full"
           >
             <Plus className="w-4 h-4" />
             Nueva Mesa de Ayuda
@@ -119,18 +135,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* 4 Enhanced Bento Metric Strip */}
+      {/* 4 Enhanced Bento Metric Strip (Strict Duo-Tone) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1 */}
         <div className="craft-card flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-secondary uppercase tracking-wider block">
               Mesas de Ayuda
             </span>
-            <span className="text-2xl font-black text-primary mt-1 block">
-              {helpDesks.length}
-            </span>
-            <span className="text-[11px] text-secondary mt-0.5 block flex items-center gap-1">
+            <span className="text-2xl font-black text-primary mt-1 block">{helpDesks.length}</span>
+            <span className="text-[11px] text-secondary mt-0.5 flex items-center gap-1">
               <span className="text-rose-500 font-semibold">{aiDesksCount} con IA</span> • {helpDesks.length - aiDesksCount} manuales
             </span>
           </div>
@@ -139,18 +152,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Metric 2 */}
         <div className="craft-card flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-secondary uppercase tracking-wider block">
               Volumen de Tickets
             </span>
-            <span className="text-2xl font-black text-primary mt-1 block">
-              {totalTickets}
-            </span>
-            <span className="text-[11px] text-secondary mt-0.5 block flex items-center gap-1">
+            <span className="text-2xl font-black text-primary mt-1 block">{totalTickets}</span>
+            <span className="text-[11px] text-secondary mt-0.5 flex items-center gap-1">
               <TrendingUp className="w-3 h-3 text-rose-500" />
-              <span>Flujo continuo activo</span>
+              <span>{overview ? `${overview.open_tickets} activos` : 'Flujo operativo'}</span>
             </span>
           </div>
           <div className="w-12 h-12 rounded-full bg-canvas border border-hairline flex items-center justify-center text-rose-500 shadow-xs">
@@ -158,17 +168,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Metric 3 */}
         <div className="craft-card flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-secondary uppercase tracking-wider block">
-              Cumplimiento SLA
+              Cumplimiento SLA Real
             </span>
-            <span className="text-2xl font-black text-rose-500 mt-1 block">
-              {avgSla}%
-            </span>
+            <span className="text-2xl font-black text-rose-500 mt-1 block">{avgSla}%</span>
             <span className="text-[11px] text-secondary mt-0.5 block">
-              Índice global de resolución
+              {overview?.avg_csat ? `CSAT promedio: ${overview.avg_csat}/5 ★` : 'Índice global de resolución'}
             </span>
           </div>
           <div className="w-12 h-12 rounded-full bg-canvas border border-hairline flex items-center justify-center text-rose-500 shadow-xs">
@@ -176,17 +183,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Metric 4 */}
         <div className="craft-card flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-secondary uppercase tracking-wider block">
               Comunidad y Miembros
             </span>
-            <span className="text-2xl font-black text-primary mt-1 block">
-              {totalMembers}
-            </span>
-            <span className="text-[11px] text-secondary mt-0.5 block">
-              Agentes y solicitantes
+            <span className="text-2xl font-black text-primary mt-1 block">{totalMembers}</span>
+            <span className="text-[11px] text-secondary mt-0.5 flex items-center gap-1">
+              {overview?.avg_csat ? <Star className="w-3 h-3 text-rose-500 fill-rose-500" /> : null}
+              <span>Agentes y solicitantes</span>
             </span>
           </div>
           <div className="w-12 h-12 rounded-full bg-canvas border border-hairline flex items-center justify-center text-rose-500 shadow-xs">
@@ -195,18 +200,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Interactive Visual Activity Chart Strip */}
+      {/* Real 7-Day Activity Chart (Original Duo-Tone Salmon Palette) */}
       <div className="rounded-3xl border border-hairline bg-surface p-6 sm:p-7 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
           <div>
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-rose-500" />
               <h3 className="text-sm font-bold text-primary tracking-tight">
-                Flujo Operativo Semanal de Incidencias
+                Flujo Operativo Real (Últimos 7 Días)
               </h3>
             </div>
             <p className="text-xs text-secondary mt-0.5">
-              Comparativa de tickets ingresados vs incidencias atendidas y cerradas
+              Comparativa en tiempo real de tickets ingresados vs incidencias resueltas
             </p>
           </div>
 
@@ -222,31 +227,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Responsive SVG Chart */}
         <div className="pt-2">
           <div className="grid grid-cols-7 gap-2 sm:gap-4 h-44 items-end px-2">
-            {weeklyTrend.map((t, idx) => {
-              const recHeight = (t.received / maxVal) * 100;
-              const resHeight = (t.resolved / maxVal) * 100;
+            {weeklyTrend.map((t) => {
+              const recHeight = t.received > 0 ? Math.max(8, (t.received / maxVal) * 100) : 4;
+              const resHeight = t.resolved > 0 ? Math.max(8, (t.resolved / maxVal) * 100) : 4;
 
               return (
-                <div key={idx} className="flex flex-col items-center gap-2 h-full justify-end group cursor-pointer">
-                  <div className="w-full flex items-end justify-center gap-1 sm:gap-1.5 h-32">
-                    {/* Received Bar */}
+                <div key={t.date} className="flex flex-col items-center gap-2 h-full justify-end group">
+                  <div className="text-[10px] text-secondary font-mono opacity-80">
+                    {t.received}/{t.resolved}
+                  </div>
+                  <div className="w-full flex items-end justify-center gap-1 sm:gap-1.5 h-28">
                     <div
                       style={{ height: `${recHeight}%` }}
-                      className="w-1/2 max-w-[14px] bg-rose-500/25 group-hover:bg-rose-500/40 rounded-full transition-all duration-300 relative"
-                      title={`Ingresados: ${t.received}`}
+                      className="w-1/2 max-w-[14px] bg-rose-500/25 group-hover:bg-rose-500/45 rounded-full transition-all duration-300"
+                      title={`${t.date} — Ingresados: ${t.received}`}
                     />
-                    {/* Resolved Bar */}
                     <div
                       style={{ height: `${resHeight}%` }}
-                      className="w-1/2 max-w-[14px] bg-rose-500 group-hover:bg-rose-600 rounded-full transition-all duration-300 shadow-xs relative"
-                      title={`Resueltos: ${t.resolved}`}
+                      className="w-1/2 max-w-[14px] bg-rose-500 group-hover:bg-rose-600 rounded-full transition-all duration-300 shadow-xs"
+                      title={`${t.date} — Resueltos: ${t.resolved}`}
                     />
                   </div>
-
-                  {/* Day Label */}
                   <span className="text-[11px] font-bold text-secondary group-hover:text-primary transition-colors">
                     {t.day}
                   </span>
@@ -254,159 +257,157 @@ export const Dashboard: React.FC<DashboardProps> = ({
               );
             })}
           </div>
-
-          <div className="mt-4 pt-4 border-t border-hairline flex flex-col sm:flex-row items-center justify-between text-xs text-secondary gap-2">
-            <span>Rendimiento óptimo: Tasa de resolución sostenida del 96.4% esta semana</span>
-            <span className="text-rose-500 font-semibold flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> Tiempo medio de primera respuesta: 18 min
-            </span>
-          </div>
         </div>
       </div>
 
-      {/* Help Desks List */}
+      {/* Help Desks Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-primary tracking-tight">
-            Tus Espacios Asignados
-          </h2>
-          <span className="text-xs text-secondary font-medium">
-            {helpDesks.length} {helpDesks.length === 1 ? 'mesa disponible' : 'mesas disponibles'}
-          </span>
+          <h2 className="text-base font-bold text-primary">Tus Espacios de Soporte</h2>
+          <span className="text-xs text-secondary">{helpDesks.length} mesas activas</span>
         </div>
 
         {loadingDesks ? (
-          <div className="p-12 text-center text-secondary text-sm space-y-2">
-            <div className="w-6 h-6 border-2 border-rose-500 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p>Cargando tus mesas de ayuda...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="craft-card h-44 animate-pulse bg-surface/60" />
+            ))}
           </div>
         ) : helpDesks.length === 0 ? (
-          <div className="rounded-3xl border border-hairline bg-surface p-12 text-center space-y-4 shadow-sm">
-            <div className="w-14 h-14 rounded-full bg-canvas border border-hairline text-rose-500 flex items-center justify-center mx-auto shadow-xs">
-              <Layers className="w-7 h-7" />
-            </div>
+          <div className="rounded-3xl border border-hairline bg-surface p-12 text-center space-y-4">
+            <Layers className="w-10 h-10 mx-auto text-rose-500" />
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-primary">No tienes ninguna mesa de ayuda creada</h3>
-              <p className="text-xs text-secondary max-w-sm mx-auto">
-                Crea tu primera mesa de ayuda o únete a un equipo mediante un enlace de invitación compartido.
+              <h3 className="text-base font-bold text-primary">Aún no perteneces a ninguna mesa de ayuda</h3>
+              <p className="text-xs text-secondary max-w-md mx-auto">
+                Crea tu primera mesa multi-tenant con el asistente guiado o únete mediante un enlace de invitación.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowWizard(true)}
-              className="craft-btn-primary text-xs rounded-full"
-            >
-              <Plus className="w-4 h-4" />
-              Crear Mesa de Ayuda
-            </button>
+            <div className="flex items-center justify-center gap-3">
+              <button type="button" onClick={() => setShowJoinModal(true)} className="craft-btn-secondary text-xs rounded-full">
+                Unirme con Código
+              </button>
+              <button type="button" onClick={() => setShowWizard(true)} className="craft-btn-primary text-xs rounded-full">
+                Crear Mesa de Ayuda
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {helpDesks.map((desk) => {
-              const roleDisplay =
-                desk.role === 'admin' ? 'Administrador' :
-                desk.role === 'agent' ? 'Soporte / Agente' : 'Usuario / Solicitante';
-
-              const roleBadgeColor =
-                desk.role === 'admin' ? 'text-rose-500 border-rose-500/20 bg-rose-500/5' :
-                desk.role === 'agent' ? 'text-primary border-hairline bg-canvas' : 'text-secondary border-hairline bg-surface';
-
-              return (
-                <div
-                  key={desk.id}
-                  onClick={() => onSelectDesk(desk)}
-                  className="rounded-3xl border border-hairline bg-surface p-6 space-y-4 hover:border-rose-500/40 hover:shadow-lg hover:-translate-y-1 cursor-pointer transition-all duration-200 group flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className={`text-[10px] font-bold px-3 py-1 rounded-full border uppercase tracking-wider ${roleBadgeColor}`}>
-                        {roleDisplay}
-                      </span>
-
-                      {/* Truthful AI status */}
-                      <span className="text-[11px] font-semibold text-secondary flex items-center gap-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            desk.is_ai_active ? 'bg-rose-500 animate-pulse' : 'bg-zinc-400'
-                          }`}
-                        />
-                        {desk.is_ai_active 
-                          ? 'IA Activa' 
-                          : (desk.is_ai_enabled ? 'IA Sin Configurar' : 'Manual')}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-primary mt-3 group-hover:text-rose-500 transition-colors">
-                      {desk.name}
-                    </h3>
-                    <span className="text-xs text-rose-500 font-semibold block mt-0.5">
-                      /{desk.slug}
+            {helpDesks.map((desk) => (
+              <button
+                key={desk.id}
+                type="button"
+                onClick={() => onSelectDesk(desk)}
+                className="craft-card text-left flex flex-col justify-between gap-4 cursor-pointer group"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-canvas border border-hairline text-secondary">
+                      {desk.role === 'admin' ? 'Administrador' : desk.role === 'agent' ? 'Agente' : 'Solicitante'}
                     </span>
-
-                    <p className="text-xs text-secondary mt-3 line-clamp-2 leading-relaxed">
-                      {desk.description || 'Mesa de ayuda para atención y gestión de incidencias.'}
-                    </p>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        desk.is_ai_active
+                          ? 'text-rose-500 border-rose-500/25 bg-rose-500/10'
+                          : 'text-secondary border-hairline bg-canvas'
+                      }`}
+                    >
+                      <Bot className="w-3 h-3" />
+                      {desk.is_ai_active ? 'IA BYOK Activa' : 'Manual'}
+                    </span>
                   </div>
 
-                  <div className="pt-4 border-t border-hairline space-y-3">
-                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                      <div className="p-2.5 rounded-2xl bg-canvas border border-hairline shadow-xs">
-                        <span className="text-[10px] text-secondary uppercase font-semibold block">Tickets</span>
-                        <span className="font-extrabold text-primary text-sm mt-0.5 block">{desk.tickets_count}</span>
-                      </div>
-                      <div className="p-2.5 rounded-2xl bg-canvas border border-hairline shadow-xs">
-                        <span className="text-[10px] text-secondary uppercase font-semibold block">Miembros</span>
-                        <span className="font-extrabold text-primary text-sm mt-0.5 block">{desk.members_count}</span>
-                      </div>
-                      <div className="p-2.5 rounded-2xl bg-canvas border border-hairline shadow-xs">
-                        <span className="text-[10px] text-secondary uppercase font-semibold block">SLA</span>
-                        <span className="font-extrabold text-rose-500 text-sm mt-0.5 block">{desk.sla_compliance_rate}%</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-secondary pt-1">
-                      <span className="text-[11px] text-secondary">
-                        Acceso directo
-                      </span>
-                      <span className="text-primary font-semibold flex items-center gap-1 group-hover:text-rose-500 transition-colors">
-                        Abrir Espacio <ArrowUpRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
+                  <div>
+                    <h3 className="text-base font-bold text-primary group-hover:text-rose-500 transition-colors flex items-center justify-between gap-2">
+                      <span className="truncate">{desk.name}</span>
+                      <ArrowUpRight className="w-4 h-4 shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    </h3>
+                    <span className="font-mono text-[11px] text-rose-500">/{desk.slug}</span>
                   </div>
+
+                  <p className="text-xs text-secondary line-clamp-2 leading-relaxed">
+                    {desk.description || 'Mesa de ayuda técnica y gestión operativa de casos.'}
+                  </p>
                 </div>
-              );
-            })}
+
+                <div className="pt-3 border-t border-hairline flex items-center justify-between text-[11px] text-secondary">
+                  <span>
+                    <strong className="text-primary">{desk.tickets_count}</strong> tickets
+                  </span>
+                  <span>
+                    <strong className="text-primary">{desk.members_count}</strong> miembros
+                  </span>
+                  <span className="text-rose-500 font-semibold">
+                    SLA {desk.sla_compliance_rate}%
+                  </span>
+                </div>
+              </button>
+            ))}
           </div>
         )}
       </div>
 
-      {/* Onboarding Wizard Modal with AnimatePresence */}
+      {/* Global BYOK Modal */}
+      <AnimatePresence>
+        {showGlobalAIModal && (
+          <ModalWrapper
+            onClose={() => setShowGlobalAIModal(false)}
+            maxWidthClass="max-w-2xl"
+            className="p-7"
+            ariaLabel="Bóveda Global de IA (BYOK)"
+          >
+            <div className="flex items-start justify-between pb-4 border-b border-hairline mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-canvas border border-hairline text-rose-500 flex items-center justify-center">
+                  <Key className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-primary">Bóveda Global de IA (BYOK)</h2>
+                  <p className="text-xs text-secondary">
+                    Conecta cualquier API Key aquí para reutilizarla en un clic al crear o configurar tus mesas de ayuda.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGlobalAIModal(false)}
+                className="p-1.5 rounded-full text-secondary hover:text-primary hover:bg-canvas cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <UniversalBYOKPanel
+              currentStatus={globalAI}
+              onUpdated={() => {
+                api.getAIStatus().then(setGlobalAI).catch(() => {});
+              }}
+            />
+          </ModalWrapper>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {showWizard && (
           <OnboardingWizardModal
+            globalAIStatus={globalAI}
             onClose={() => setShowWizard(false)}
-            onSuccess={() => {
-              fetchDesks();
-              setFeedbackToast('¡Mesa de ayuda creada exitosamente!');
-              setTimeout(() => setFeedbackToast(null), 4000);
+            onSuccess={(newDesk) => {
+              showToast(`Mesa '${newDesk.name}' creada correctamente.`, 'success');
+              fetchAll();
             }}
           />
         )}
       </AnimatePresence>
 
-      {/* Join Desk Modal with AnimatePresence */}
       <AnimatePresence>
         {showJoinModal && (
           <JoinDeskModal
             initialCode={joinCodeParam}
-            onClose={() => {
-              setShowJoinModal(false);
-              setJoinCodeParam('');
-            }}
+            onClose={() => setShowJoinModal(false)}
             onSuccess={(joinedDesk) => {
-              fetchDesks();
-              setFeedbackToast(`¡Te has unido exitosamente a ${joinedDesk.name}!`);
-              setTimeout(() => setFeedbackToast(null), 4000);
+              showToast(`¡Te uniste exitosamente a ${joinedDesk.name}!`, 'success');
+              fetchAll();
             }}
           />
         )}
