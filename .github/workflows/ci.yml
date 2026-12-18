@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backend-tests:
+    name: Backend · Pytest + Coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run Pytest with coverage
+        run: |
+          pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml --cov-report=json:coverage.json --cov-report=html:htmlcov
+
+      - name: Compute Pytest coverage badge JSON
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          import json, os
+          with open("backend/coverage.json", encoding="utf-8") as f:
+              data = json.load(f)
+          totals = data["totals"]
+          pct = float(totals["percent_covered"])
+          covered = int(totals["covered_lines"])
+          num = int(totals["num_statements"])
+          color = (
+              "brightgreen" if pct >= 80 else
+              "green" if pct >= 65 else
+              "yellowgreen" if pct >= 50 else
+              "yellow" if pct >= 35 else
+              "orange"
+          )
+          payload = {"schemaVersion": 1, "label": "cobertura", "message": f"{pct:.1f}%", "color": color}
+          os.makedirs(".badge-out", exist_ok=True)
+          with open(".badge-out/coverage.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as s:
+              s.write(f"### CaseFlow Backend Coverage (pytest-cov)\n- **Lines covered:** {covered}/{num} (**{pct:.1f}%**)\n")
+          print(f"pytest-cov coverage: {pct:.1f}% ({covered}/{num})")
+          PY
+
+      - name: Upload pytest HTML coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-coverage-report
+          path: backend/htmlcov
+
+      - name: Publish coverage badge JSON
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin badges >/dev/null 2>&1; then
+            git fetch origin badges
+            git checkout -B badges origin/badges
+          else
+            git checkout --orphan badges
+            git rm -rf --cached . >/dev/null 2>&1 || true
+          fi
+          cp .badge-out/coverage.json coverage.json
+          git add -f coverage.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ci): update CaseFlow coverage badge"
+            git push origin badges
+          fi
+
+  frontend-checks:
+    name: Frontend · ESLint + Vitest + Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run Vitest with coverage
+        run: npm run test:coverage
+
+      - name: Summarize frontend coverage
+        run: |
+          python3 - <<'PY'
+          import json, os
+          with open("coverage/coverage-summary.json", encoding="utf-8") as f:
+              total = json.load(f)["total"]
+          pct = float(total["lines"]["pct"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as s:
+              s.write(f"### CaseFlow Frontend Coverage (Vitest V8)\n- **Lines:** {pct:.1f}% ({total['lines']['covered']}/{total['lines']['total']})\n")
+          PY
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload Vitest coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-coverage-report
+          path: frontend/coverage

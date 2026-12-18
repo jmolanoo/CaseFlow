@@ -13,6 +13,8 @@
   <img src="https://img.shields.io/badge/Docker-Compose-f43f5e?style=for-the-badge&logo=docker&logoColor=ffffff" alt="Docker Compose"/>
   <img src="https://img.shields.io/badge/IA_Real-BYOK_Universal-18181b?style=for-the-badge&logo=openai&logoColor=f43f5e" alt="IA BYOK Universal"/>
   <img src="https://img.shields.io/badge/Auth-Google_OAuth_%2B_OTP-f43f5e?style=for-the-badge&logo=google&logoColor=ffffff" alt="Google OAuth y OTP"/>
+  <a href="https://github.com/jmolanoo/CaseFlow/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jmolanoo/CaseFlow/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Status"/></a>
+  <a href="https://github.com/jmolanoo/CaseFlow/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jmolanoo/CaseFlow/badges/coverage.json&style=for-the-badge" alt="Cobertura"/></a>
 </p>
 
 <p align="center">
@@ -124,6 +126,27 @@
 | **Base de Datos** | SQLite en modo WAL con llaves foráneas activas (`PRAGMA foreign_keys=ON`) y migraciones seguras |
 | **Integraciones** | Bóveda BYOK universal (Gemini, Anthropic, OpenAI-compatible), Google Identity Services, SMTP OTP |
 | **Despliegue** | Docker Compose (`frontend` Nginx proxy/SPA, `backend` FastAPI + Uvicorn) |
+
+---
+
+## Pruebas y Cobertura
+
+La plataforma cuenta con **41 pruebas automatizadas** (**36 en backend** y **5 en frontend**) verificadas automáticamente en cada `push` mediante **GitHub Actions**, junto con `ESLint`, compilación `TypeScript` y reportes de cobertura (`pytest-cov` y `Vitest V8`):
+
+| Capa | Cantidad | Herramientas y alcance |
+| :--- | :--- | :--- |
+| **Backend (API, Auth & BYOK)** | **36 pruebas** (`15` archivos) | `Pytest` + `pytest-cov` + SQLite en memoria (multi-tenant, SLA, RBAC, cifrado Fernet BYOK, Google OAuth, OTP y adjuntos) |
+| **Frontend (UI & Flujos)** | **5 pruebas** (`2` archivos) | `Vitest` + `Testing Library` + `@vitest/coverage-v8` + `ESLint` + `tsc && vite build` |
+
+```bash
+# Backend: ejecutar las 36 pruebas con cobertura (terminal + HTML en backend/htmlcov)
+cd backend
+pytest --cov=app --cov-report=term-missing --cov-report=html
+
+# Frontend: lint, 5 pruebas con cobertura y build de producción
+cd frontend
+npm run lint && npm run test:coverage && npm run build
+```
 
 ---
 
